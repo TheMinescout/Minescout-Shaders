@@ -1,8 +1,8 @@
 name: validate
 
-# dist/ is ignored because it only changes when the archive is rebuilt, and a
-# push made with GITHUB_TOKEN cannot start runs of its own: the refresh would
-# otherwise leave a pull request waiting for approval on its own bot commit.
+# dist/ is ignored because it only changes when the archive is rebuilt, and the
+# refresh commit carries [skip ci]: a push made with GITHUB_TOKEN cannot start
+# runs of its own, and any run it did queue would wait for approval.
 
 on:
   push:
