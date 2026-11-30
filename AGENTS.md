@@ -65,7 +65,8 @@ a full-resolution buffer is a significant decision. See
 ## Verified in game
 
 Run in Minecraft 26.3 / Iris 1.11.7+mc26.3 / Sodium 0.9.2 on 30 Nov 2026, using
-the checklist in `docs/TESTING.md`. Five defects have been found and fixed:
+the checklist in `docs/TESTING.md`; `harness/AGENTS.md` has the recipe for
+building that client from nothing. Five defects have been found and fixed:
 `tests.md` has the evidence and screenshots for each. All three dimensions now
 render terrain, sky and water correctly. What the runs could not settle is frame
 rate, because they used llvmpipe rather than the target GPU.
