@@ -29,4 +29,4 @@ inside the distributed zip, under `shaders/`.
 `make check` from the repository root expands every `#include`, compiles every
 stage with `glslangValidator` across four option variants and three dimensions,
 and checks the DRAWBUFFERS and `shaders.properties` metadata. `make pack`
-builds `build/Minescout Shaders.zip`.
+builds `dist/Minescout Shaders.zip`, which is committed.

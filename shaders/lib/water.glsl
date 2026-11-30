@@ -23,11 +23,20 @@ vec3 waveNormal(vec3 worldPos, float t) {
     float p2 = dot(worldPos.xz, d2) * k2 + t * 1.85;
     float p3 = dot(worldPos.xz, d3) * k3 + t * 2.60;
 
-    vec2 grad = d1 * cos(p1) * a1 * k1
-              + d2 * cos(p2) * a2 * k2
-              + d3 * cos(p3) * a3 * k3;
+    // At grazing angles one pixel spans several wavelengths, so each wave is
+    // faded out once its wavelength drops below the pixel footprint. This is
+    // the cheap stand-in for a mipmapped normal map: three exp() per water
+    // fragment, and the detail that survives is the detail that can be seen.
+    float dist = length(worldPos - cameraPosition);
+    float l1 = exp(-k1 * dist * 0.020);
+    float l2 = exp(-k2 * dist * 0.020);
+    float l3 = exp(-k3 * dist * 0.020);
 
-    grad *= WATER_WAVE_HEIGHT * exp(-length(worldPos - cameraPosition) * 0.03);
+    vec2 grad = d1 * cos(p1) * a1 * k1 * l1
+              + d2 * cos(p2) * a2 * k2 * l2
+              + d3 * cos(p3) * a3 * k3 * l3;
+
+    grad *= WATER_WAVE_HEIGHT;
     return normalize(vec3(-grad.x, 1.0, -grad.y));
 }
 

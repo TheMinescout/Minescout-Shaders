@@ -1,8 +1,20 @@
 name: validate
 
+# dist/ is ignored because it only changes when the archive is rebuilt, and the
+# refresh commit carries [skip ci]: a push made with GITHUB_TOKEN cannot start
+# runs of its own, and any run it did queue would wait for approval.
+
 on:
   push:
+    paths-ignore:
+      - dist/**
   pull_request:
+    paths-ignore:
+      - dist/**
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -13,13 +25,22 @@ jobs:
       - name: Install glslang
         run: sudo apt-get update && sudo apt-get install -y glslang-tools
 
+      # Rebuild first: the archive is committed, and a contributor who edited
+      # GLSL and forgot `make pack` should not be the one who has to notice.
+      - name: Build shader pack archive
+        run: make pack
+
       - name: Compile every stage and check pack metadata
         run: make check
 
-      - name: Build shader pack archive
-        run: make pack
+      - name: Report a committed archive that was out of date
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          if ! git diff --quiet -- dist; then
+            echo "::warning file=dist/Minescout Shaders.zip::The committed archive was rebuilt. \`make pack\` and commit it, or let the pack workflow do it."
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
           name: minescout-shaders
-          path: build/*.zip
+          path: dist/*.zip

@@ -2,8 +2,12 @@
 
 The first real run of this pack in Minecraft. It found four defects and one
 non-defect; **all four are fixed in this tree**, and the fixes are the ones
-verified in game. Images marked *before* were captured with the pack as it was
-before those fixes, *after* with the patched build.
+verified in game. A second run, after the dimension and water work, found a
+fifth defect in the way Iris handles per-dimension folders; that is fixed too
+and is the reason the dimension trees are now generated to full size.
+
+Images marked *before* were captured with the pack as it was before those fixes,
+*after* with the patched build.
 
 | | |
 |---|---|
@@ -29,9 +33,11 @@ before those fixes, *after* with the patched build.
 | Sky, fog, atmosphere | OK | OK |
 | Sun, moon, stars | OK | OK |
 | Shadows | OK | OK |
-| Water | black side faces, banding | side faces match vanilla, banding reduced |
+| Water | black side faces, banding | side faces match vanilla, banding gone at grazing angles |
 | Nether sky | overworld blue | correct teal void |
+| Nether terrain | lit as if in daylight | flat warm ambient, lava glow, no sun |
 | End sky | overworld blue | correct flat void |
+| End terrain | lit as if in daylight | flat violet ambient, no sun |
 | Underwater | OK | OK |
 | Torch light | OK | OK |
 | FPS | not measurable on llvmpipe | still not measurable here |
@@ -115,12 +121,11 @@ produces the same teal:
 
 <img src="tests/nether-after.jpg" width="780" alt="Nether after the fix, with the correct teal void">
 
-**Caveat.** The folder only overrides the programs present in it.
-`MINESCOUT_OTHERWORLD` also drives lighting in the `gbuffers_*` programs, and
-those still take the overworld branch unless the same define is added to
-per-dimension copies of every program (15 files). The sky is the visually
-dominant part, so overriding `final` alone removes the visible bug. If the
-lighting ever looks wrong in the Nether, that is where to look.
+**Caveat.** This fix only made the sky right, and that made the folder look
+harmless: the sky changed, nothing else visibly did. In fact a dimension folder
+replaces the whole pipeline for that dimension (see defect 5), and
+`MINESCOUT_OTHERWORLD` also drives lighting, so the Nether kept rendering as if
+it were in daylight until the trees were mirrored in full.
 
 ---
 
@@ -172,13 +177,85 @@ as soon as a pixel covered more than a fraction of a wavelength:
 
 <img src="tests/water-reflection.jpg" width="780" alt="Water reflecting the sky, with visible banding across the surface">
 
-**Fix.** The wave gradient fades with distance. It helps, but it does not fully
-remove the stripes at steep grazing angles — a texture-based normal map with
-mip-mapping would.
+**Fix.** Each wave now fades out once its wavelength drops below the pixel
+footprint, which is the regime where it can only alias:
 
 ```glsl
 grad *= WATER_WAVE_HEIGHT * exp(-length(worldPos - cameraPosition) * 0.03);
 ```
+
+Re-run in game on a 12x320 water strip viewed down its length: the surface is
+smooth, with a faint ripple pattern converging to the horizon and no stripes.
+
+<img src="tests/water-grazing.jpg" width="780" alt="Long water strip seen along its length; no banding">
+
+
+---
+
+## Defect 5 — a dimension folder replaces the whole pipeline
+
+The first round fixed the Nether and End sky by overriding `final.fsh` in
+`shaders/world-1/` and `shaders/world1/`. Rebuilding the dimension lighting on
+top of that looked correct in review, and both dimensions still reported a
+healthy pipeline, but in game the Nether rendered as empty teal fog with a few
+particles and **no terrain at all**:
+
+<img src="tests/pipeline-loses-terrain.jpg" width="780" alt="Nether with a world-1 folder: sky and particles only, no terrain">
+
+With shaders off the same viewpoint shows netherrack, so the world and the
+camera were fine — the pack was dropping every gbuffers pass.
+
+Bisect, each step a pack built from the same tree:
+
+| Pack | `world-1/` contents | Nether terrain |
+|---|---|---|
+| A | `final.fsh` only | missing |
+| B | folder deleted | rendered |
+| C | `final.vsh` + `final.fsh` | missing |
+
+So it is not the missing vertex stage (that only earns a warning). A dimension
+folder is not a set of patches over the base pack: for that dimension Iris
+builds the pipeline from the folder alone, and every program not in the folder
+simply does not run.
+
+**Fix.** `world-1/` and `world1/` now mirror every root program with both
+stages — 34 files each, `MINESCOUT_NETHER` or `MINESCOUT_END` at the top — and
+`tools/sync_dimensions.py` generates them so they cannot drift. `make check`
+compiles all three trees and `check_pairs()` fails a tree with an unmatched
+stage, which is exactly the shape of this bug; before this change the validator
+only looked at the root directory and would never have seen it.
+
+With the mirrors in place the Nether renders again. Its ambient was still wrong
+in a second way: `shadeSurface()` multiplied ambient by the sky light level, and
+the Nether reports none, so only `MIN_LIGHT` survived and everything outside
+lava light was nearly black (mean luminance 15.8 against vanilla's 25.3). The
+ambient term is now flat in the other two dimensions:
+
+```glsl
+#ifdef MINESCOUT_OTHERWORLD
+    // Neither the Nether nor the End has skylight, so lm.y is always 0.
+    vec3 ambient = ambientLightColor() * AMBIENT_STRENGTH * ao + vec3(MIN_LIGHT);
+#else
+    vec3 ambient = ambientLightColor() * (lm.y * AMBIENT_STRENGTH) * ao + vec3(MIN_LIGHT);
+#endif
+```
+
+After tuning against a shaders-off capture of the same viewpoint, the Nether
+sits at mean luminance 24.8 against vanilla's 25.3, and the End at 24.6 against
+26.8. Both keep a colour cast on purpose — warm for the Nether, violet for the
+End — where vanilla neutralises the Nether with much heavier teal fog.
+
+| Nether, pack | Nether, shaders off |
+|---|---|
+| <img src="tests/nether-terrain.jpg" alt="Nether with the pack: netherrack, lava glow, warped ceiling"> | <img src="tests/nether-terrain-vanilla.jpg" alt="Same viewpoint with shaders off"> |
+
+| End, pack | End, shaders off |
+|---|---|
+| <img src="tests/end-terrain.jpg" alt="End island with the pack: end stone under a violet ambient"> | <img src="tests/end-terrain-vanilla.jpg" alt="Same viewpoint with shaders off"> |
+
+The overworld is unaffected: the added branches are compiled out of its tree.
+
+<img src="tests/overworld-noon.jpg" width="780" alt="Overworld at noon with the final pack">
 
 ---
 
@@ -256,17 +333,20 @@ lit radius:
 - Iris keybinds used: `K` toggles shaders, `I` opens the pack list, `R` reloads
 
 `make check` and `make pack` are the gates before committing; CI runs both
-(`.github/workflows/validate.yml`). Note that `make check` compiles the programs
-in `shaders/`, not the per-dimension overrides in `shaders/world-1/` and
-`shaders/world1/` — those are copies of `final.fsh`, so keep them in sync by
-hand when `final.fsh` changes.
+(`.github/workflows/validate.yml`). `make check` compiles the root programs and
+both dimension trees (408 stages over 4 option variants), and
+`tools/sync_dimensions.py --check` fails if the dimension trees are stale.
+
+To iterate on a pack without restarting the game: replace the zip in
+`shaderpacks/` and switch packs in the shader pack screen. Applying the *same*
+pack name again does not re-read the file — switch to another pack and back, or
+press `K` twice, otherwise the old pipeline keeps running and the comparison is
+worthless.
 
 ## Still to check on real hardware
 
 - frame time and FPS on a Radeon 680M at 1080p — llvmpipe cannot answer this
 - shadow map resolution and distance presets under real load
 - water reflection quality at a distance (reflections are analytic, not SSR)
-- Nether and End terrain lighting, which still uses the overworld branch (see
-  the caveat under defect 2)
 - whether a later Iris build restores `DIMENSION_*`; if it does, the `world-1`
   and `world1` folders can be dropped again
