@@ -25,9 +25,13 @@ stage across four option variants and three dimensions, and validates
   there fails with `the compatibility profile is not supported` and takes the
   whole pack down. Leave it to Iris's internal line renderer.
 - Iris 1.11.7 on MC 26.3 defines no `DIMENSION_*` macros. Dimension-specific
-  code goes in `shaders/world-1/` (Nether) and `shaders/world1/` (End) as a copy
-  of the root program with the define at the top. Only `final` is overridden
-  today; keep the copies in sync when `final.fsh` changes.
+  code comes from `shaders/world-1/` (Nether) and `shaders/world1/` (End), and
+  those folders **replace the whole pipeline**, they do not patch single
+  programs: a folder holding only `final.fsh` leaves the Nether with no
+  gbuffers at all and the world renders as empty fog. Both folders therefore
+  mirror every root program, both stages, with `MINESCOUT_NETHER` /
+  `MINESCOUT_END` (and `MINESCOUT_OTHERWORLD`) defined at the top. Never edit
+  them: run `python3 tools/sync_dimensions.py`, and CI fails on stale copies.
 - Vertex shaders `#define MC_VSH` before including `lib/varyings.glsl`. That
   file switches between `out` and `in` based on the macro, so both stages
   always agree on the varying list.

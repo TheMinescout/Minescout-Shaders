@@ -1,8 +1,9 @@
 # Testing
 
-`make check` proves the GLSL compiles and the pack metadata is consistent. It
-cannot prove the pack *looks* right, because that depends on how Iris composes
-its matrices at runtime. This page is the in-game checklist.
+`make check` proves the GLSL compiles and the pack metadata is consistent, for
+the root programs and for the mirrored Nether and End trees alike. It cannot
+prove the pack *looks* right, because that depends on how Iris composes its
+matrices at runtime. This page is the in-game checklist.
 
 ## Installing
 
@@ -10,6 +11,10 @@ its matrices at runtime. This page is the in-game checklist.
 2. Drop the zip into `.minecraft/shaderpacks/` (or the Prism instance's
    `shaderpacks` folder).
 3. Options → Video Settings → Shader Packs → select **Minescout Shaders**.
+
+Replacing the zip while the game is running and applying the *same* pack again
+does nothing: Iris keeps the pipeline it already built. Select another pack, or
+press `K` twice, or the frames you compare come from the old build.
 4. Iris compiles on selection. Watch the log for `Failed to compile`.
 
 ## What "working" looks like

@@ -14,14 +14,24 @@
 vec3 shadeSurface(vec3 albedo, vec3 normal, vec3 playerPos, vec2 lmCoord, float ao) {
     vec2 lm = getLightLevels(lmCoord);
 
+#ifdef MINESCOUT_OTHERWORLD
+    // Neither the Nether nor the End has skylight, so lm.y is always 0 there and
+    // scaling by it would leave only MIN_LIGHT. Vanilla lights both dimensions
+    // with a flat ambient instead, so the ambient term ignores the lightmap.
+    vec3 ambient = ambientLightColor() * AMBIENT_STRENGTH * ao + vec3(MIN_LIGHT);
+#else
     vec3 ambient = ambientLightColor() * (lm.y * AMBIENT_STRENGTH) * ao + vec3(MIN_LIGHT);
+#endif
     vec3 torch = vec3(1.0, 0.62, 0.34) * (lm.x * lm.x * 1.4 * TORCH_STRENGTH);
 
+    vec3 direct = vec3(0.0);
+#ifndef MINESCOUT_OTHERWORLD
+    // No sun in the Nether or the End, so the shadow map is not sampled there.
     float shadow = getShadow(playerPos, normal);
     float ndl = max(dot(normal, lightDirPlayer()), 0.0);
     float sunVis = shadow * ndl * smoothstep(0.0, 0.35, lm.y);
-
-    vec3 direct = directLightColor() * (sunVis * directLightIntensity());
+    direct = directLightColor() * (sunVis * directLightIntensity());
+#endif
 
     return albedo * (ambient + torch + direct);
 }
