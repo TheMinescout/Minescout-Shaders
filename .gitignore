@@ -2,3 +2,6 @@ build/
 *.zip
 !dist/Minescout Shaders.zip
 __pycache__/
+
+# staging dir for release assets
+/release/

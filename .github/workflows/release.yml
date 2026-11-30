@@ -22,15 +22,20 @@ jobs:
       - name: Build the pack
         run: make pack
 
-      # The asset name is spelled out because GitHub rewrites a space in an
-      # uploaded filename to a dot, which would make the download link
-      # Minescout.Shaders.zip.
+      # Copied to a name without a space: GitHub turns a space in an uploaded
+      # filename into a dot, and a download link ending in Minescout.Shaders.zip
+      # is not what the README promises.
+      - name: Stage the asset under its published name
+        run: |
+          mkdir -p release
+          cp "dist/Minescout Shaders.zip" release/Minescout-Shaders.zip
+
       - name: Attach the archive to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="$GITHUB_REF_NAME"
-          asset="dist/Minescout Shaders.zip#Minescout-Shaders.zip"
+          asset="release/Minescout-Shaders.zip"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$asset" --clobber
           else
