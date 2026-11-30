@@ -65,8 +65,12 @@ a full-resolution buffer is a significant decision. See
 ## Verified in game
 
 Run in Minecraft 26.3 / Iris 1.11.7+mc26.3 / Sodium 0.9.2 on 30 Nov 2026, using
-the checklist in `docs/TESTING.md`. The four defects that run found are fixed;
-`tests.md` has the evidence and screenshots. Two things that run could not
-settle: frame rate on real hardware (it used llvmpipe) and Nether/End terrain
-lighting, which still takes the overworld branch because only `final` is
-overridden per dimension.
+the checklist in `docs/TESTING.md`. Five defects have been found and fixed:
+`tests.md` has the evidence and screenshots for each. All three dimensions now
+render terrain, sky and water correctly. What the runs could not settle is frame
+rate, because they used llvmpipe rather than the target GPU.
+
+Iterating in game: the pack zip is read when the pipeline is built, so replacing
+it and applying the same pack name changes nothing. Switch packs, or press `K`
+twice. Every dimension change also rebuilds the pipeline, so a teleport is the
+cheapest way to pick up a new build.
