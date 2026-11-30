@@ -1,7 +1,35 @@
-#version 120
+#version 330 compatibility
+
+#include "/lib/settings.glsl"
+#include "/lib/uniforms.glsl"
+#include "/lib/common.glsl"
+#include "/lib/space.glsl"
+#include "/lib/sky.glsl"
+#include "/lib/fog.glsl"
+#include "/lib/tonemap.glsl"
 
 uniform sampler2D colortex0;
+uniform sampler2D depthtex0;
 
 void main() {
-    gl_FragColor = texture2D(colortex0, gl_TexCoord[0].st);
+    vec2 uv = gl_FragCoord.xy / vec2(viewWidth, viewHeight);
+    vec3 color = texture2D(colortex0, uv).rgb;
+    float depth = texture2D(depthtex0, uv).r;
+
+    vec3 viewPos = screenToView(uv, depth);
+    vec3 dir = viewDirToPlayer(normalize(viewPos));
+
+    if (depth >= 1.0) {
+        // Nothing was drawn here, so this is sky. Underwater the water fog
+        // still has to be applied, otherwise the surface reads as open air.
+        if (isEyeInWater == 1 || isEyeInWater == 2) {
+            color = applyFog(vec3(0.0), 1000.0, dir);
+        } else {
+            color = backdrop(dir);
+        }
+    } else {
+        color = applyFog(color, length(viewPos), dir);
+    }
+
+    gl_FragColor = vec4(applyPost(color, uv), 1.0);
 }

@@ -1,13 +1,32 @@
 # Shader source
 
-This directory is the Iris shader-pack root. Keep Iris-facing shader stages and configuration here.
+This directory is the Iris shader-pack root. Everything here is what ends up
+inside the distributed zip, under `shaders/`.
 
-The current GLSL files are deliberately simple pass-through scaffolding. They are not the final lighting, water, sky, cloud, shadow, or PBR implementation. Validate the pack against Minecraft 26.3 and Iris 1.11.7 before building on it.
+## Layout
 
-Suggested future organization:
+- `lib/` — shared GLSL. Every option lives in `lib/settings.glsl`; every
+  library declares the samplers it uses and nothing else.
+- `lang/` — option labels and tooltips for the settings screen.
+- `shaders.properties` — which options appear on which screen, and the presets.
+- `shadow.*`, `gbuffers_*.*`, `final.*` — the programs themselves.
 
-- `lib/` — shared GLSL functions and uniforms
-- `program/` — larger reusable rendering stages, if the pack structure calls for them
-- `lang/` — localized option labels, if needed
+## Conventions
 
-Keep expensive effects configurable and preserve a low-cost default.
+- All programs are `#version 330 compatibility` and use the legacy attributes
+  (`gl_Vertex`, `gl_Color`, `gl_MultiTexCoord0/1`, `ftransform`). Iris patches
+  these to the core profile internally; the compatibility profile is the
+  better-supported path.
+- Vertex shaders define `MC_VSH` before including `lib/varyings.glsl`, so the
+  vertex and fragment stages share one declaration list.
+- `gl_FragData[0]` plus a `/* DRAWBUFFERS:0 */` comment for gbuffers programs.
+  `final.fsh` writes `gl_FragColor` and has no `DRAWBUFFERS`, because it goes
+  to the backbuffer.
+- `shadow.fsh` writes no colour at all; the pass is depth-only.
+
+## Validation
+
+`make check` from the repository root expands every `#include`, compiles every
+stage with `glslangValidator` across four option variants and three dimensions,
+and checks the DRAWBUFFERS and `shaders.properties` metadata. `make pack`
+builds `build/Minescout Shaders.zip`.

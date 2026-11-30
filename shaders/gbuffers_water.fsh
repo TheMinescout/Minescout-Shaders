@@ -1,10 +1,17 @@
-#version 120
+#version 330 compatibility
+
+#include "/lib/settings.glsl"
+#include "/lib/uniforms.glsl"
+#include "/lib/common.glsl"
+#include "/lib/varyings.glsl"
+#include "/lib/space.glsl"
+#include "/lib/water.glsl"
 
 uniform sampler2D gtexture;
 
-varying vec2 vTexCoord;
-varying vec4 vColor;
-
+/* DRAWBUFFERS:0 */
 void main() {
-    gl_FragData[0] = texture2D(gtexture, vTexCoord) * vColor;
+    vec2 uv = gl_FragCoord.xy / vec2(viewWidth, viewHeight);
+    vec4 albedo = texture2D(gtexture, vTexCoord) * vColor;
+    gl_FragData[0] = shadeWater(albedo, vNormal, vPlayerPos, vViewPos, vLightCoord, uv);
 }

@@ -1,10 +1,10 @@
-#version 120
-
-varying vec2 vTexCoord;
-varying vec4 vColor;
+#version 330 compatibility
+#define MC_VSH
+#include "/lib/settings.glsl"
+#include "/lib/uniforms.glsl"
+#include "/lib/varyings.glsl"
+#include "/lib/vertex.glsl"
 
 void main() {
-    gl_Position = ftransform();
-    vTexCoord = gl_MultiTexCoord0.st;
-    vColor = gl_Color;
+    setupVertex();
 }
