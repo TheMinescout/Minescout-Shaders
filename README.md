@@ -1,86 +1,104 @@
 # Minescout Shaders
 
-A custom Iris shader pack focused on realistic atmosphere and lighting without sacrificing playable performance.
+An Iris shader pack for Minecraft with realistic atmosphere and lighting,
+built around one hard constraint: it has to run at 1920 × 1080 on a Radeon 680M
+integrated GPU.
 
-## Target setup
+Not an OptiFine pack, not a Fabric mod. A GLSL zip with no Java and no build
+step beyond zipping the folder.
 
-The first development target is the author's current setup:
+## Target
 
-- Minecraft **26.3** (vanilla game, not a modpack)
-- **Fabric** with Iris **1.11.7** and Sodium **0.9.2**
-- Prism Launcher on **Bazzite Linux (GNOME)**
-- Display: **1920 × 1080, 60 Hz**
-- Hardware: AZW SER mini PC — exact CPU, GPU, and memory still need to be identified
+| | |
+| --- | --- |
+| Minecraft | 26.3 |
+| Loader | Fabric 0.20.1 |
+| Shaders | Iris 1.11.7+mc26.3, Sodium 0.9.2+mc26.3 |
+| OS | Bazzite Linux (GNOME), Prism Launcher 11.1.1 |
+| Display | 1920 × 1080, 60 Hz |
+| GPU | Radeon 680M (RDNA2 integrated) |
+| Java | Microsoft OpenJDK 25.0.1 as the Prism per-instance runtime |
 
-The pack should remain an Iris shader pack and should not require OptiFine. Confirm all version and shader-language assumptions against the actual target before implementing features.
+The pack is developed against that setup and has not been tested elsewhere.
 
-## Visual direction
+## What it does
 
-The goal is a realistic, cinematic Minecraft look with a deliberate performance budget:
+- **One shadow map** cast from the sun or moon, with four softness levels.
+- **Forward-shaded lighting** with separate sky light, block light, and direct
+  light. Torches are warm, caves are dark, and the sun only reaches surfaces
+  that are actually exposed to the sky.
+- **Analytic sky**: zenith-to-horizon gradient, sun and moon discs, a star
+  field, and reddening around sunrise and sunset.
+- **Water** with animated wave normals, sky reflection, a sun glint, and
+  depth-based absorption driven by the gap between the water surface and the
+  opaque floor behind it.
+- **Atmospheric fog** that blends distant terrain into the sky colour, plus
+  separate underwater and lava fog.
+- **Tone mapping** with a choice of Reinhard, ACES, or Uncharted 2, then
+  saturation and an optional vignette.
 
-- Physically inspired, restrained lighting and dynamic shadows
-- Attractive water with reflections, transparency, and readable underwater visuals
-- Volumetric-looking clouds and atmospheric depth
-- Natural sunrises, sunsets, and time-of-day color changes
-- Optional PBR/material support where available, without making a PBR resource pack mandatory
-- A cohesive image: realistic, but still recognizably Minecraft
+The Nether and the End get a flat fog backdrop and no direct sunlight, because
+neither has a sun.
 
-## Performance priorities
+## Install
 
-Performance is a first-class requirement, not a later optimization pass.
+```
+make pack
+```
 
-1. Establish a stable baseline before adding expensive effects.
-2. Keep default render resolution native; avoid mandatory supersampling.
-3. Prefer screen-space and low-cost approximations where they provide a good visual result.
-4. Make expensive effects configurable and provide sensible low/medium/high presets.
-5. Avoid unnecessarily large shadow maps, excessive shadow distance, costly ray marching, and multiple full-resolution passes by default.
-6. Profile each feature independently and document its approximate cost.
-7. Never trade basic world readability or stable frame pacing for a marginal visual improvement.
+Then copy `build/Minescout Shaders.zip` into your instance's `shaderpacks`
+folder and select **Minescout Shaders** in Options → Video Settings → Shader
+Packs.
 
-The initial target is smooth play at 1920 × 1080 on the target mini PC. Do not promise a specific FPS until the hardware is identified and the pack is benchmarked.
+Presets: **LOW**, **MEDIUM**, **HIGH**, **ULTRA**. MEDIUM is the default.
 
-## Repository layout
+## Develop
 
-- `shaders/` — Iris shader-pack source and configuration.
-- `docs/` — design notes, compatibility notes, and profiling guidance.
-- `LICENSE` — project license (to be selected before distribution).
+```
+make check   # compile every stage and validate pack metadata
+make pack    # build build/Minescout Shaders.zip
+```
 
-The shader files currently form a minimal starting point. They are not the finished visual implementation.
+`make check` needs `glslangValidator` (`apt install glslang-tools`). It expands
+`#include` the way Iris does, compiles all 36 stages across four option
+variants and three dimensions — 432 compilations — and reports errors against
+the original file and line. It also checks `DRAWBUFFERS` targets, option
+declarations, and every option named in `shaders.properties`.
 
-## Development roadmap
+Neither `make check` nor any offline tool can tell you whether the pack *looks*
+right, because that depends on how Iris builds its matrices at runtime.
+`docs/TESTING.md` is the in-game checklist, written as a symptom → cause table
+so a broken first run points somewhere specific.
 
-### Phase 1 — Confirm the target and establish a working baseline
-- Identify the exact CPU, GPU, driver, and installed RAM.
-- Launch the current Minecraft instance with Iris and a minimal shader pack.
-- Confirm the shader-pack format and supported GLSL version for Minecraft 26.3 / Iris 1.11.7.
-- Verify that the starter pack loads without shader compile errors.
-- Record a no-shader baseline and a shader-enabled baseline at 1920 × 1080.
+## Layout
 
-### Phase 2 — Core rendering
-- Implement a stable color pipeline and exposure/tonemapping.
-- Add directional sunlight, ambient lighting, and configurable dynamic shadows.
-- Keep the default settings conservative.
+```
+shaders/          the pack itself
+  lib/            shared GLSL; every option lives in lib/settings.glsl
+  lang/           settings screen labels
+  *.vsh, *.fsh    18 programs: shadow, 16 gbuffers_*, final
+docs/             architecture, performance, testing, plan
+tools/            validate.py, package_pack.py
+```
 
-### Phase 3 — Atmosphere and water
-- Add sky color gradients, sun/moon treatment, fog, and atmospheric depth.
-- Develop clouds with scalable quality settings.
-- Implement water shading, surface detail, reflections, and underwater fog.
+See `docs/ARCHITECTURE.md` for why there is no deferred or composite pass, and
+`docs/PERFORMANCE.md` for where the frame time goes.
 
-### Phase 4 — Materials and polish
-- Add optional PBR texture channels and material response.
-- Refine shadow filtering, contact shading, and environmental effects.
-- Tune sunrise/sunset transitions and weather.
+## Status
 
-### Phase 5 — Performance and compatibility
-- Profile every major pass and quality setting.
-- Optimize for the target hardware and verify stable gameplay.
-- Test common dimensions: terrain, water, entities, particles, weather, Nether, and End.
-- Document known limitations and supported versions.
+**Compiles, not yet verified in game.** Every stage is checked by
+`glslangValidator` in four option configurations and three dimensions, and the
+pack metadata is checked for consistency. It has not been loaded into Minecraft
+yet, so the visual result is unproven.
 
-## Instructions for the next developer
+Known limitations:
 
-Start with **Phase 1**, not with expensive visual effects. Inspect the repository and target environment details, validate the Iris shader-pack structure for the exact Minecraft/Iris versions, then make the smallest pack that loads reliably. Keep changes modular, explain assumptions, and test in-game after each rendering stage. Do not add a large collection of unrelated performance mods; this project is the shader pack itself.
+- No ambient occlusion, screen-space reflections, bloom, volumetric light, or
+  PBR materials.
+- Shadows use a single 1024² map by default; there are no cascades, so shadow
+  quality falls off with distance.
+- No temporal effects, so there is no ghosting and no temporal denoising.
 
-## Current status
+## License
 
-**Early scaffold — not yet a finished or verified shader pack.** The source files are intentionally minimal. Compatibility and in-game rendering still need to be tested on the target setup.
+Not chosen yet. Do not redistribute until a license is added.

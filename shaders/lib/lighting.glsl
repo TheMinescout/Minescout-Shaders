@@ -1,0 +1,45 @@
+#ifndef MINESCOUT_LIGHTING_GLSL
+#define MINESCOUT_LIGHTING_GLSL
+
+#include "/lib/settings.glsl"
+#include "/lib/common.glsl"
+#include "/lib/uniforms.glsl"
+#include "/lib/space.glsl"
+#include "/lib/celestial.glsl"
+#include "/lib/shadow.glsl"
+#include "/lib/lightmap.glsl"
+
+// Lit colour for an opaque surface. normal is a player-space unit vector.
+// ao is 0..1 and reserved for future screen-space occlusion.
+vec3 shadeSurface(vec3 albedo, vec3 normal, vec3 playerPos, vec2 lmCoord, float ao) {
+    vec2 lm = getLightLevels(lmCoord);
+
+    vec3 ambient = ambientLightColor() * (lm.y * AMBIENT_STRENGTH) * ao + vec3(MIN_LIGHT);
+    vec3 torch = vec3(1.0, 0.62, 0.34) * (lm.x * lm.x * 1.4 * TORCH_STRENGTH);
+
+    float shadow = getShadow(playerPos, normal);
+    float ndl = max(dot(normal, lightDirPlayer()), 0.0);
+    float sunVis = shadow * ndl * smoothstep(0.0, 0.35, lm.y);
+
+    vec3 direct = directLightColor() * (sunVis * directLightIntensity());
+
+    return albedo * (ambient + torch + direct);
+}
+
+// Cheap sky-only light for geometry that carries no useful lightmap.
+vec3 shadeSkyLit(vec3 albedo, float ao) {
+    vec3 ambient = ambientLightColor() * (0.9 * AMBIENT_STRENGTH) * ao;
+    vec3 direct = directLightColor() * (0.35 * directLightIntensity());
+    return albedo * (ambient + direct);
+}
+
+// For geometry whose normals cannot be trusted (hand, particles) the vanilla
+// lightmap is a better light source than a directional model, because it
+// already encodes day/night brightness and torch colour.
+vec3 shadeLightmapped(vec3 albedo, vec2 lmCoord) {
+    vec3 lmColor = getLightmapColor(lmCoord);
+    vec3 fill = directLightColor() * (0.10 * directLightIntensity());
+    return albedo * (lmColor * (0.55 + 0.45 * AMBIENT_STRENGTH) + fill + vec3(MIN_LIGHT));
+}
+
+#endif

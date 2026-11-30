@@ -1,0 +1,75 @@
+#ifndef MINESCOUT_WATER_GLSL
+#define MINESCOUT_WATER_GLSL
+
+#include "/lib/settings.glsl"
+#include "/lib/common.glsl"
+#include "/lib/uniforms.glsl"
+#include "/lib/space.glsl"
+#include "/lib/lighting.glsl"
+#include "/lib/sky.glsl"
+
+uniform sampler2D depthtex1;
+
+// Gradient of a small sum of directional sine waves. Player space, Y up.
+vec3 waveNormal(vec3 worldPos, float t) {
+    vec2 d1 = normalize(vec2( 1.00, 0.35));
+    vec2 d2 = normalize(vec2(-0.55, 1.00));
+    vec2 d3 = normalize(vec2( 0.25, -1.00));
+
+    float k1 = 1.05, k2 = 1.90, k3 = 3.10;
+    float a1 = 0.055, a2 = 0.030, a3 = 0.014;
+
+    float p1 = dot(worldPos.xz, d1) * k1 + t * 1.30;
+    float p2 = dot(worldPos.xz, d2) * k2 + t * 1.85;
+    float p3 = dot(worldPos.xz, d3) * k3 + t * 2.60;
+
+    vec2 grad = d1 * cos(p1) * a1 * k1
+              + d2 * cos(p2) * a2 * k2
+              + d3 * cos(p3) * a3 * k3;
+
+    grad *= WATER_WAVE_HEIGHT;
+    return normalize(vec3(-grad.x, 1.0, -grad.y));
+}
+
+vec4 shadeWater(vec4 albedo, vec3 normalView, vec3 playerPos, vec3 viewPos, vec2 lmCoord, vec2 uv) {
+    vec3 worldPos = playerPos + cameraPosition;
+
+#ifdef WATER_WAVES
+    vec3 normal = waveNormal(worldPos, frameTimeCounter);
+#else
+    vec3 normal = normalize(mat3(gbufferModelViewInverse) * normalView);
+#endif
+
+    vec3 V = normalize(-viewPos);
+    vec3 Nv = normalize(mat3(gbufferModelView) * normal);
+
+    // depthtex1 holds opaque geometry only, so the gap between it and this
+    // fragment is how much water the light has travelled through.
+    float bottomDepth = texture2D(depthtex1, uv).r;
+    float thickness = max(linearDepth(bottomDepth) - linearDepth(gl_FragCoord.z), 0.0);
+
+    vec3 base = shadeSurface(albedo.rgb, normal, playerPos, lmCoord, 1.0);
+
+    vec3 R = reflect(-V, Nv);
+    vec3 reflection = backdrop(normalize(mat3(gbufferModelViewInverse) * R));
+
+    float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(Nv, V), 0.0), 5.0);
+    fresnel *= WATER_REFLECTION;
+
+    vec3 absorb = exp(-thickness * vec3(0.45, 0.22, 0.16) * WATER_ABSORPTION);
+    base *= absorb;
+
+    vec3 col = mix(base, reflection, clamp(fresnel, 0.0, 0.95));
+
+    vec3 L = lightDirPlayer();
+    vec3 H = normalize(L + normalize(-playerPos) + vec3(1e-5));
+    float spec = pow(max(dot(normal, H), 0.0), 220.0);
+    col += directLightColor() * (spec * directLightIntensity() * 1.5);
+
+    // Vanilla water alpha varies between versions and resource packs, so
+    // clamp it into a range that always reads as translucent water.
+    float alpha = clamp(albedo.a, 0.30, 0.80);
+    return vec4(col, alpha);
+}
+
+#endif

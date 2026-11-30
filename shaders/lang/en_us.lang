@@ -1,0 +1,69 @@
+# Minescout Shaders - English (US)
+
+profile.comment=Presets. LOW is the cheapest, ULTRA is the softest and most expensive.
+
+screen.SHADOWS=Shadows
+screen.LIGHTING=Lighting
+screen.ATMOSPHERE=Atmosphere
+screen.WATER=Water
+screen.IMAGE=Image
+
+option.shadowMapResolution=Shadow Resolution
+option.shadowMapResolution.comment=Size of the shadow map. Cost is quadratic, so 512 is four times cheaper than 1024.
+value.shadowMapResolution.512=512
+value.shadowMapResolution.1024=1024
+value.shadowMapResolution.2048=2048
+
+option.shadowDistance=Shadow Distance
+option.shadowDistance.comment=How far from the player shadows are drawn, in blocks.
+value.shadowDistance.64.0=64
+value.shadowDistance.96.0=96
+value.shadowDistance.128.0=128
+value.shadowDistance.160.0=160
+suffix.shadowDistance= blocks
+
+option.SHADOW_QUALITY=Shadow Softness
+option.SHADOW_QUALITY.comment=Filter width. Higher is softer and costs more texture reads.
+value.SHADOW_QUALITY.1=Hard
+value.SHADOW_QUALITY.2=Soft
+value.SHADOW_QUALITY.3=Softer
+
+option.SHADOW_SOFTNESS=Filter Radius
+option.SHADOW_SOFTNESS.comment=Multiplier on the shadow filter radius.
+
+option.SUN_STRENGTH=Sunlight
+option.SUN_STRENGTH.comment=Strength of direct sun and moon light.
+option.AMBIENT_STRENGTH=Ambient Light
+option.AMBIENT_STRENGTH.comment=Strength of sky light.
+option.MIN_LIGHT=Minimum Light
+option.MIN_LIGHT.comment=Floor brightness so caves are never fully black.
+option.TORCH_STRENGTH=Block Light
+option.TORCH_STRENGTH.comment=Strength of torches, lava and other block light.
+
+option.STARS=Stars
+option.STARS.comment=Draw a star field at night.
+option.FOG_STRENGTH=Fog
+option.FOG_STRENGTH.comment=Atmospheric haze strength.
+option.SUNSET_STRENGTH=Sunset Colour
+option.SUNSET_STRENGTH.comment=How strongly the horizon reddens around sunrise and sunset.
+
+option.WATER_WAVES=Water Waves
+option.WATER_WAVES.comment=Animated wave normals on water surfaces.
+option.WATER_WAVE_HEIGHT=Wave Height
+option.WATER_WAVE_HEIGHT.comment=Strength of the wave normals.
+option.WATER_REFLECTION=Water Reflection
+option.WATER_REFLECTION.comment=How much sky is reflected by water.
+option.WATER_ABSORPTION=Water Absorption
+option.WATER_ABSORPTION.comment=How quickly light is absorbed with water depth.
+
+option.EXPOSURE=Exposure
+option.EXPOSURE.comment=Overall brightness before tone mapping.
+option.TONEMAP=Tone Mapping
+option.TONEMAP.comment=Curve used to compress bright values.
+value.TONEMAP.1=Reinhard
+value.TONEMAP.2=ACES
+value.TONEMAP.3=Uncharted 2
+option.SATURATION=Saturation
+option.SATURATION.comment=Colour saturation of the final image.
+option.VIGNETTE=Vignette
+option.VIGNETTE.comment=Darken the corners of the frame slightly.

@@ -1,0 +1,57 @@
+# Repository notes
+
+Iris shader pack. Pure GLSL — no Java, no Gradle, no build step other than
+zipping `shaders/`.
+
+## Commands
+
+```
+make check   # required before every commit
+make pack    # -> build/Minescout Shaders.zip
+```
+
+`make check` runs `tools/validate.py`, which needs `glslangValidator`
+(`apt-get install -y glslang-tools`). It expands `#include`, compiles every
+stage across four option variants and three dimensions, and validates
+`DRAWBUFFERS` and `shaders.properties`.
+
+## Conventions that will bite you
+
+- Every program starts with `#version 330 compatibility`. Legacy attributes
+  (`gl_Vertex`, `gl_Color`, `gl_MultiTexCoord0/1`, `ftransform`) are used
+  deliberately: Iris's patcher supports the compatibility profile best.
+- Vertex shaders `#define MC_VSH` before including `lib/varyings.glsl`. That
+  file switches between `out` and `in` based on the macro, so both stages
+  always agree on the varying list.
+- **All** user options are declared in `shaders/lib/settings.glsl` and nowhere
+  else. Iris requires an option macro to be defined identically in every file
+  that reads it, so duplicating a declaration breaks the settings screen.
+- A library declares only the samplers it uses. Never declare a sampler for a
+  buffer a program writes to (`shadow.fsh` must not include `lib/shadow.glsl`).
+- `gbuffers_*.fsh` use `gl_FragData[0]` plus `/* DRAWBUFFERS:0 */`.
+  `final.fsh` writes `gl_FragColor` and has no `DRAWBUFFERS` (backbuffer).
+- Alpha test is automatic in legacy mode; `shadow.fsh` discards manually
+  because it is depth-only.
+
+## Coordinate spaces (the usual source of bugs)
+
+- `sunPosition`, `moonPosition`, `shadowLightPosition` are **view space**,
+  length 100. `lib/celestial.glsl` converts them to player space.
+- `gbufferModelViewInverse * vec4(viewPos, 1.0)` gives player space.
+- Shadow lookup is `shadowProjection * (shadowModelView * vec4(playerPos, 1))`,
+  then `* 0.5 + 0.5`.
+- The lightmap coordinate encodes light level `L` as `(L * 16 + 8) / 256`;
+  `lib/lightmap.glsl` inverts it.
+
+## Architecture
+
+`shadow -> gbuffers_* -> final`. No deferred, no composite: one `colortex0`,
+one depth buffer, one shadow map. The target GPU is bandwidth-limited, so adding
+a full-resolution buffer is a significant decision. See
+`docs/ARCHITECTURE.md`.
+
+## Still unverified
+
+The pack has never run in Minecraft. `docs/TESTING.md` lists what to check and
+what each failure mode looks like. Do not describe it as working until that
+checklist has been run on the target machine.
