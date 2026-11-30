@@ -20,6 +20,14 @@ stage across four option variants and three dimensions, and validates
 - Every program starts with `#version 330 compatibility`. Legacy attributes
   (`gl_Vertex`, `gl_Color`, `gl_MultiTexCoord0/1`, `ftransform`) are used
   deliberately: Iris's patcher supports the compatibility profile best.
+- The one exception is `gbuffers_line`, which must not exist at all. Iris wraps
+  that program in a generated core-profile wrapper, so a `compatibility` shader
+  there fails with `the compatibility profile is not supported` and takes the
+  whole pack down. Leave it to Iris's internal line renderer.
+- Iris 1.11.7 on MC 26.3 defines no `DIMENSION_*` macros. Dimension-specific
+  code goes in `shaders/world-1/` (Nether) and `shaders/world1/` (End) as a copy
+  of the root program with the define at the top. Only `final` is overridden
+  today; keep the copies in sync when `final.fsh` changes.
 - Vertex shaders `#define MC_VSH` before including `lib/varyings.glsl`. That
   file switches between `out` and `in` based on the macro, so both stages
   always agree on the varying list.
@@ -50,8 +58,11 @@ one depth buffer, one shadow map. The target GPU is bandwidth-limited, so adding
 a full-resolution buffer is a significant decision. See
 `docs/ARCHITECTURE.md`.
 
-## Still unverified
+## Verified in game
 
-The pack has never run in Minecraft. `docs/TESTING.md` lists what to check and
-what each failure mode looks like. Do not describe it as working until that
-checklist has been run on the target machine.
+Run in Minecraft 26.3 / Iris 1.11.7+mc26.3 / Sodium 0.9.2 on 30 Nov 2026, using
+the checklist in `docs/TESTING.md`. The four defects that run found are fixed;
+`tests.md` has the evidence and screenshots. Two things that run could not
+settle: frame rate on real hardware (it used llvmpipe) and Nether/End terrain
+lighting, which still takes the overworld branch because only `final` is
+overridden per dimension.

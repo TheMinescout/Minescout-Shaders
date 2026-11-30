@@ -60,8 +60,8 @@ make pack    # build build/Minescout Shaders.zip
 ```
 
 `make check` needs `glslangValidator` (`apt install glslang-tools`). It expands
-`#include` the way Iris does, compiles all 36 stages across four option
-variants and three dimensions — 432 compilations — and reports errors against
+`#include` the way Iris does, compiles all 34 stages across four option
+variants and three dimensions — 408 compilations — and reports errors against
 the original file and line. It also checks `DRAWBUFFERS` targets, option
 declarations, and every option named in `shaders.properties`.
 
@@ -76,7 +76,8 @@ so a broken first run points somewhere specific.
 shaders/          the pack itself
   lib/            shared GLSL; every option lives in lib/settings.glsl
   lang/           settings screen labels
-  *.vsh, *.fsh    18 programs: shadow, 16 gbuffers_*, final
+  *.vsh, *.fsh    17 programs: shadow, 15 gbuffers_*, final
+  world-1/, world1/  per-dimension final overrides (Nether, End)
 docs/             architecture, performance, testing, plan
 tools/            validate.py, package_pack.py
 ```
@@ -86,10 +87,15 @@ See `docs/ARCHITECTURE.md` for why there is no deferred or composite pass, and
 
 ## Status
 
-**Compiles, not yet verified in game.** Every stage is checked by
-`glslangValidator` in four option configurations and three dimensions, and the
-pack metadata is checked for consistency. It has not been loaded into Minecraft
-yet, so the visual result is unproven.
+**Runs in game.** The pack has been loaded in Minecraft 26.3 with Iris 1.11.7
+and Sodium 0.9.2, and the checklist in `docs/TESTING.md` was run against it. The
+first run found four defects — a shader that stopped the pack loading at all,
+missing dimension detection, black water side faces, and banding on the water
+surface. All four are fixed. Root causes, before/after screenshots and the
+verification notes are in [`tests.md`](tests.md).
+
+Frame rate on the target hardware is still unmeasured: the test run used a
+software rasteriser.
 
 Known limitations:
 

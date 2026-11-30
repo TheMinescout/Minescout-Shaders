@@ -27,7 +27,7 @@ vec3 waveNormal(vec3 worldPos, float t) {
               + d2 * cos(p2) * a2 * k2
               + d3 * cos(p3) * a3 * k3;
 
-    grad *= WATER_WAVE_HEIGHT;
+    grad *= WATER_WAVE_HEIGHT * exp(-length(worldPos - cameraPosition) * 0.03);
     return normalize(vec3(-grad.x, 1.0, -grad.y));
 }
 
@@ -46,7 +46,9 @@ vec4 shadeWater(vec4 albedo, vec3 normalView, vec3 playerPos, vec3 viewPos, vec2
     // depthtex1 holds opaque geometry only, so the gap between it and this
     // fragment is how much water the light has travelled through.
     float bottomDepth = texture2D(depthtex1, uv).r;
-    float thickness = max(linearDepth(bottomDepth) - linearDepth(gl_FragCoord.z), 0.0);
+    vec3 geomNormal = normalize(mat3(gbufferModelViewInverse) * normalView);
+    float topness = smoothstep(0.55, 0.95, geomNormal.y);
+    float thickness = mix(1.5, max(linearDepth(bottomDepth) - linearDepth(gl_FragCoord.z), 0.0), topness);
 
     vec3 base = shadeSurface(albedo.rgb, normal, playerPos, lmCoord, 1.0);
 
@@ -56,7 +58,7 @@ vec4 shadeWater(vec4 albedo, vec3 normalView, vec3 playerPos, vec3 viewPos, vec2
     float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(Nv, V), 0.0), 5.0);
     fresnel *= WATER_REFLECTION;
 
-    vec3 absorb = exp(-thickness * vec3(0.45, 0.22, 0.16) * WATER_ABSORPTION);
+    vec3 absorb = max(exp(-thickness * vec3(0.45, 0.22, 0.16) * WATER_ABSORPTION), vec3(0.10));
     base *= absorb;
 
     vec3 col = mix(base, reflection, clamp(fresnel, 0.0, 0.95));
