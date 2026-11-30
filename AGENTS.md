@@ -28,6 +28,11 @@ next run finds nothing to do. Forks cannot be pushed to with the default token,
 so there the stale archive shows up as a warning on the validate run and the
 uploaded artifact is the one to use.
 
+`release.yml` fires on a `v*` tag, rebuilds the pack and attaches
+`dist/Minescout Shaders.zip` to a release. That attachment is the file people
+install: the repository's own *Download ZIP* unpacks one directory too deep for
+Iris and carries docs, tools and harness.
+
 Both workflows ignore `dist/**`: a push made with `GITHUB_TOKEN` cannot start
 runs of its own, so watching that path would only queue runs that wait for
 approval.

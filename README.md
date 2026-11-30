@@ -42,9 +42,14 @@ neither has a sun.
 
 ## Install
 
-The built pack is committed at `dist/Minescout Shaders.zip`. Copy that file into
-your instance's `shaderpacks` folder and select **Minescout Shaders** in
-Options → Video Settings → Shader Packs.
+Download **[Minescout Shaders.zip](https://github.com/TheMinescout/Minescout-Shaders/releases/latest/download/Minescout%20Shaders.zip)**
+from the latest release, drop it into your instance's `shaderpacks` folder, and
+select **Minescout Shaders** in Options → Video Settings → Shader Packs.
+
+Do not use the repository's *Download ZIP* button. That archive unpacks to
+`Minescout-Shaders-main/shaders/...` and carries the docs, tools and harness
+with it; Iris needs `shaders/` at the top level of the archive, so it will not
+load.
 
 To build it yourself:
 
