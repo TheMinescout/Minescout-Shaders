@@ -9,6 +9,8 @@ name: pack
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    paths-ignore:
+      - dist/**
 
 concurrency:
   group: pack-${{ github.event.pull_request.number }}

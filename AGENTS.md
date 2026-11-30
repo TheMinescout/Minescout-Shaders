@@ -17,12 +17,20 @@ stage across four option variants and three dimensions, and validates
 
 ## CI
 
-`validate.yml` runs `make check` then `make pack` on every push and pull request
-and uploads the archive as an artifact. `pack.yml` rebuilds
-`dist/Minescout Shaders.zip` and commits it back to the pull request branch when
-`tools/check_pack.py` finds it stale, so a contributor does not have to. Fork
-pull requests cannot be pushed to with the default token, so there `make check`
-fails with the list of stale files instead.
+`validate.yml` runs on every push and pull request: it rebuilds
+`dist/Minescout Shaders.zip`, runs `make check`, and uploads the archive as an
+artifact. The archive is committed, so `make check` compares it with `shaders/`
+and fails when it is stale. Run `make pack` before committing.
+
+`pack.yml` saves you that step on a pull request: when the committed archive is
+out of date it rebuilds and commits it to the branch, then stops, because the
+next run finds nothing to do. Forks cannot be pushed to with the default token,
+so there the stale archive shows up as a warning on the validate run and the
+uploaded artifact is the one to use.
+
+Both workflows ignore `dist/**`: a push made with `GITHUB_TOKEN` cannot start
+runs of its own, so watching that path would only queue runs that wait for
+approval.
 
 ## Conventions that will bite you
 
