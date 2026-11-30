@@ -7,13 +7,22 @@ zipping `shaders/`.
 
 ```
 make check   # required before every commit
-make pack    # -> build/Minescout Shaders.zip
+make pack    # -> dist/Minescout Shaders.zip (committed)
 ```
 
 `make check` runs `tools/validate.py`, which needs `glslangValidator`
 (`apt-get install -y glslang-tools`). It expands `#include`, compiles every
 stage across four option variants and three dimensions, and validates
 `DRAWBUFFERS` and `shaders.properties`.
+
+## CI
+
+`validate.yml` runs `make check` then `make pack` on every push and pull request
+and uploads the archive as an artifact. `pack.yml` rebuilds
+`dist/Minescout Shaders.zip` and commits it back to the pull request branch when
+`tools/check_pack.py` finds it stale, so a contributor does not have to. Fork
+pull requests cannot be pushed to with the default token, so there `make check`
+fails with the list of stale files instead.
 
 ## Conventions that will bite you
 

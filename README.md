@@ -42,21 +42,23 @@ neither has a sun.
 
 ## Install
 
-```
-make pack
-```
+The built pack is committed at `dist/Minescout Shaders.zip`. Copy that file into
+your instance's `shaderpacks` folder and select **Minescout Shaders** in
+Options → Video Settings → Shader Packs.
 
-Then copy `build/Minescout Shaders.zip` into your instance's `shaderpacks`
-folder and select **Minescout Shaders** in Options → Video Settings → Shader
-Packs.
+To build it yourself:
+
+```
+make pack     # writes dist/Minescout Shaders.zip
+```
 
 Presets: **LOW**, **MEDIUM**, **HIGH**, **ULTRA**. MEDIUM is the default.
 
 ## Develop
 
 ```
-make check   # compile every stage and validate pack metadata
-make pack    # build build/Minescout Shaders.zip
+make check   # compile every stage, validate metadata, verify dist/ is current
+make pack    # rebuild dist/Minescout Shaders.zip
 ```
 
 `make check` needs `glslangValidator` (`apt install glslang-tools`). It expands

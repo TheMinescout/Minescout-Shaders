@@ -7,7 +7,8 @@ matrices at runtime. This page is the in-game checklist.
 
 ## Installing
 
-1. `make pack` writes `build/Minescout Shaders.zip`.
+1. `make pack` writes `dist/Minescout Shaders.zip`; it is committed, so a stale
+   one fails `make check`.
 2. Drop the zip into `.minecraft/shaderpacks/` (or the Prism instance's
    `shaderpacks` folder).
 3. Options → Video Settings → Shader Packs → select **Minescout Shaders**.

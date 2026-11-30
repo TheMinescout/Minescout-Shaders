@@ -4,6 +4,9 @@
 The archive contains a single top-level `shaders/` directory and nothing else.
 The archive name is what Iris shows in the shader pack list, which is why it
 keeps the space in "Minescout Shaders".
+
+It is written to `dist/` and committed, so the repository can be dropped
+straight into `shaderpacks/`. tools/check_pack.py fails when it goes stale.
 """
 
 import os
@@ -12,7 +15,7 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHADERS = os.path.join(ROOT, "shaders")
-OUT_DIR = os.path.join(ROOT, "build")
+OUT_DIR = os.path.join(ROOT, "dist")
 PACK_NAME = "Minescout Shaders.zip"
 
 # Developer notes that do not belong in a distributed pack.
