@@ -42,7 +42,7 @@ neither has a sun.
 
 ## Install
 
-Download **[Minescout Shaders.zip](https://github.com/TheMinescout/Minescout-Shaders/releases/latest/download/Minescout%20Shaders.zip)**
+Download **[Minescout-Shaders.zip](https://github.com/TheMinescout/Minescout-Shaders/releases/latest/download/Minescout-Shaders.zip)**
 from the latest release, drop it into your instance's `shaderpacks` folder, and
 select **Minescout Shaders** in Options → Video Settings → Shader Packs.
 
