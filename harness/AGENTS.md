@@ -200,7 +200,8 @@ Run these in order; each catches a different class of failure.
 
 MC 26.3 creates its window through SDL3, and SDL asks GLX for a framebuffer
 config with sRGB and, with graphics on Fancy, multisampling. The software stack
-in this container advertises neither:
+here advertises neither. Probing the server directly with
+`glXChooseFBConfig` gives:
 
 ```
 plain 8/8/8/8 depth24 stencil8 : 6 configs
@@ -208,22 +209,37 @@ plain 8/8/8/8 depth24 stencil8 : 6 configs
 + GLX_SAMPLE_BUFFERS 1, 4x     : 0 configs
 ```
 
-so the client exits with:
+The client therefore stops with:
 
 ```
 Failed to create window for OpenGL context: Couldn't find matching GLX visual
 Failed to create backend Vulkan: Installed Vulkan doesn't implement the VK_KHR_surface extension
 ```
 
-The earlier successful runs (06:34-06:57 in `logs/`) got `OpenGL Version: 4.5
-(Core Profile) Mesa 25.0.7` from the same client, so the difference is in the
-server-side GL stack, not in the game. Leads, in the order worth trying:
+What has been ruled out:
 
-1. Run the display with the container's own Mesa instead of the extracted one
-   (`LD_LIBRARY_PATH` unset) and re-probe with the snippet above.
-2. Use Xwayland (glamor) instead of Xvfb; its config list differs.
-3. Find a Mesa build whose software rasteriser advertises sRGB-capable configs.
-4. Fall back to a real GPU over a remote display; nothing in the pack depends on
-   the renderer.
+- **Not the client.** The 06:34-06:57 runs logged `OpenGL Version: 4.5 (Core
+  Profile) Mesa 25.0.7` from the same jar set, so the pack and the launch line
+  are fine.
+- **Not the X server's GLX version.** `glXQueryVersion` reports 1.4, and
+  `glXChooseVisual` returns a visual for rgba + double buffer + depth 24, with
+  or without alpha and stencil. Only the sRGB and multisample attributes come
+  back empty.
+- **Not the choice of server.** The probe above ran against Xvfb; Xwayland
+  refuses the client with the identical error.
+- **Not which Mesa is used.** Pointing the client at the extracted Mesa and at
+  the container's own `/usr/lib/x86_64-linux-gnu` Mesa fails the same way.
 
-Record which stack worked here when you find it.
+What is left to try:
+
+1. A Mesa build whose software rasteriser advertises sRGB-capable configs —
+   check `glxinfo -t` on a distro where this is known to work and diff the
+   config list.
+2. `MESA_GL_VERSION_OVERRIDE=4.6` with a config set that includes sRGB (the
+   override alone does not add configs, but it is cheap to combine).
+3. A real GPU over a remote display. Nothing in the pack depends on the
+   renderer, so a laptop with a working driver is a legitimate way to run the
+   lighting checks in `docs/TESTING.md`.
+
+When you get a client running, record the stack here: which server, which Mesa,
+and the FBConfig count it reported.
