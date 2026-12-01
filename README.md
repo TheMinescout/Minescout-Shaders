@@ -37,8 +37,8 @@ The pack is developed against that setup and has not been tested elsewhere.
 - **Tone mapping** with a choice of Reinhard, ACES, or Uncharted 2, then
   saturation and an optional vignette.
 
-The Nether and the End get a flat fog backdrop and no direct sunlight, because
-neither has a sun.
+The Nether and the End get a flat fog backdrop, flat ambient light and no direct
+sunlight, because neither has a sun.
 
 ## Install
 
@@ -62,7 +62,7 @@ Presets: **LOW**, **MEDIUM**, **HIGH**, **ULTRA**. MEDIUM is the default.
 ## Develop
 
 ```
-make check   # compile every stage, validate metadata, verify dist/ is current
+make check   # compile every stage, validate metadata, verify the trees and dist/
 make pack    # rebuild dist/Minescout Shaders.zip
 ```
 
@@ -70,7 +70,8 @@ make pack    # rebuild dist/Minescout Shaders.zip
 `#include` the way Iris does, compiles all 34 stages across four option
 variants and three dimensions — 408 compilations — and reports errors against
 the original file and line. It also checks `DRAWBUFFERS` targets, option
-declarations, and every option named in `shaders.properties`.
+declarations, and every option named in `shaders.properties`, and fails if the
+generated dimension trees or the committed archive are stale.
 
 Neither `make check` nor any offline tool can tell you whether the pack *looks*
 right, because that depends on how Iris builds its matrices at runtime.
@@ -84,10 +85,17 @@ shaders/          the pack itself
   lib/            shared GLSL; every option lives in lib/settings.glsl
   lang/           settings screen labels
   *.vsh, *.fsh    17 programs: shadow, 15 gbuffers_*, final
-  world-1/, world1/  per-dimension final overrides (Nether, End)
+  world-1/, world1/  generated full pipeline mirrors for the Nether and the End
 docs/             architecture, performance, testing, plan
-tools/            validate.py, package_pack.py
+tools/            sync_dimensions.py, validate.py, package_pack.py
 ```
+
+A dimension folder is not a set of patches over the root pack: Iris builds that
+dimension's pipeline from the folder alone, so any program missing from it does
+not run at all. `shaders/world-1/` and `shaders/world1/` therefore mirror every
+root program with both stages — 34 files each, with `MINESCOUT_NETHER` or
+`MINESCOUT_END` defined at the top. `tools/sync_dimensions.py` generates them;
+do not edit them by hand.
 
 See `docs/ARCHITECTURE.md` for why there is no deferred or composite pass, and
 `docs/PERFORMANCE.md` for where the frame time goes.
@@ -95,14 +103,22 @@ See `docs/ARCHITECTURE.md` for why there is no deferred or composite pass, and
 ## Status
 
 **Runs in game.** The pack has been loaded in Minecraft 26.3 with Iris 1.11.7
-and Sodium 0.9.2, and the checklist in `docs/TESTING.md` was run against it. The
-first run found four defects — a shader that stopped the pack loading at all,
-missing dimension detection, black water side faces, and banding on the water
-surface. All four are fixed. Root causes, before/after screenshots and the
-verification notes are in [`tests.md`](tests.md).
+and Sodium 0.9.2, and the checklist in `docs/TESTING.md` was run against it. All
+three dimensions render terrain, sky and water correctly.
 
-Frame rate on the target hardware is still unmeasured: the test run used a
-software rasteriser.
+The first run found four defects — a shader that stopped the pack loading at
+all, missing dimension detection, black water side faces, and banding on the
+water surface. A second run, after the dimension and water work, found a fifth:
+Iris treats a dimension folder as a replacement pipeline rather than a set of
+patches, so the Nether and End folders that held only `final.fsh` dropped every
+gbuffers pass and rendered no terrain. That one was fixed in
+[PR #4](https://github.com/TheMinescout/Minescout-Shaders/pull/4) by generating
+a full mirror of the program tree in each dimension folder. All five are fixed;
+root causes, before/after screenshots and the verification notes are in
+[`tests.md`](tests.md).
+
+Frame rate on a Radeon 680M is still unmeasured: the test run used a software
+rasteriser (llvmpipe), so the 1080p60 target is not verified.
 
 Known limitations:
 
