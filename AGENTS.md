@@ -10,10 +10,18 @@ make check   # required before every commit
 make pack    # -> dist/Minescout Shaders.zip (committed)
 ```
 
-`make check` runs `tools/validate.py`, which needs `glslangValidator`
-(`apt-get install -y glslang-tools`). It expands `#include`, compiles every
-stage across four option variants and three dimensions, and validates
-`DRAWBUFFERS` and `shaders.properties`.
+`make check` runs `tools/sync_dimensions.py --check`, `tools/validate.py`,
+`tools/check_pack.py`, and the unit tests in `tests/`. `validate.py` needs
+`glslangValidator` (`apt-get install -y glslang-tools`). It expands `#include`,
+compiles every stage for the shipped defaults, all five profiles, boolean
+extremes, every boolean flip, every integer enum value, and three dimensions —
+1802 compilations in the current tree — and validates `DRAWBUFFERS`, screens,
+profiles, sliders, lang labels, option usage, and the committed archive.
+
+`tools/gpu_report.py` prints the OS, CPU, DRM/PCI devices, GLX/Vulkan renderer
+strings, and a hardware/software classification. `tools/benchmark.py` summarises
+a MangoHud CSV into average FPS, frame time, and 1% / 0.1% lows. See
+`docs/BENCHMARKING.md`.
 
 ## CI
 
@@ -81,17 +89,28 @@ approval.
 
 `shadow -> gbuffers_* -> final`. No deferred, no composite: one `colortex0`,
 one depth buffer, one shadow map. The target GPU is bandwidth-limited, so adding
-a full-resolution buffer is a significant decision. See
+a full-resolution buffer is a significant decision. Optional AO, FXAA and bloom
+run inside `final` and reuse the existing buffers. See
 `docs/ARCHITECTURE.md`.
+
+The pack has five profiles: Potato, Low, Medium, High, Ultra. Low is the
+shipped default and the Radeon 680M target. Potato sets `!SHADOWS_ENABLED`,
+which removes the `shadowtex0` sampler; Iris then skips the shadow pass
+entirely. Profiles set every option explicitly, and `validate.py` enforces that.
 
 ## Verified in game
 
-Run in Minecraft 26.3 / Iris 1.11.7+mc26.3 / Sodium 0.9.2 on 30 Nov 2026, using
-the checklist in `docs/TESTING.md`; `harness/AGENTS.md` has the recipe for
-building that client from nothing. Five defects have been found and fixed:
-`tests.md` has the evidence and screenshots for each. All three dimensions now
-render terrain, sky and water correctly. What the runs could not settle is frame
-rate, because they used llvmpipe rather than the target GPU.
+The original pipeline ran in Minecraft 26.3 / Iris 1.11.7+mc26.3 / Sodium 0.9.2
+on 30 Nov 2026, using the checklist in `docs/TESTING.md`; `harness/AGENTS.md`
+has the recipe for building that client from nothing. Five defects were found
+and fixed: `tests.md` has the evidence and screenshots for each. All three
+dimensions render terrain, sky and water correctly.
+
+The tier/settings work (AO, FXAA, bloom, foam, cloud shading, sky quality) is
+validated offline in this environment but has not yet been run in a live client
+here. This container has no `/dev/dri`, no PCI display adapter, and no GLX or
+Vulkan renderer. The earlier runs used llvmpipe, so frame rate is still
+unmeasured. `docs/BENCHMARKING.md` is the procedure for the real 680M.
 
 Iterating in game: the pack zip is read when the pipeline is built, so replacing
 it and applying the same pack name changes nothing. Switch packs, or press `K`

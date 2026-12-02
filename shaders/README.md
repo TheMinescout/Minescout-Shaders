@@ -8,7 +8,8 @@ inside the distributed zip, under `shaders/`.
 - `lib/` — shared GLSL. Every option lives in `lib/settings.glsl`; every
   library declares the samplers it uses and nothing else.
 - `lang/` — option labels and tooltips for the settings screen.
-- `shaders.properties` — which options appear on which screen, and the presets.
+- `shaders.properties` — which options appear on which screen, and the five
+  presets (Potato, Low, Medium, High, Ultra).
 - `shadow.*`, `gbuffers_*.*`, `final.*` — the programs themselves.
 - `world-1/`, `world1/` — the Nether and End pipelines. Iris builds a
   dimension's pipeline from its folder alone, so each folder mirrors every root
@@ -27,10 +28,21 @@ inside the distributed zip, under `shaders/`.
   `final.fsh` writes `gl_FragColor` and has no `DRAWBUFFERS`, because it goes
   to the backbuffer.
 - `shadow.fsh` writes no colour at all; the pass is depth-only.
+- Every user option is declared in `lib/settings.glsl` and nowhere else. The
+  shipped defaults are the Low profile; the other profiles set every option
+  explicitly.
+- Expensive paths are gated by an option. `SHADOWS_ENABLED` also controls
+  whether `shadowtex0` is declared at all, so Potato removes the shadow pass
+  rather than only the lookups. `AO_QUALITY`, `BLOOM_QUALITY`, `FXAA`,
+  `SKY_QUALITY`, `WATER_WAVES`, `WATER_SPECULAR`, `WATER_FOAM` and
+  `CLOUD_SHADING` remove their code when off.
 
 ## Validation
 
 `make check` from the repository root expands every `#include`, compiles every
-stage with `glslangValidator` across four option variants and three dimensions,
-and checks the DRAWBUFFERS and `shaders.properties` metadata. `make pack`
-builds `dist/Minescout Shaders.zip`, which is committed.
+stage with `glslangValidator` across the shipped defaults, all five profiles,
+boolean extremes, every boolean flip, every integer enum value, and three
+dimensions — 1802 compilations in the current tree — and checks the
+DRAWBUFFERS, settings, profile, screen, lang and option-usage metadata. It also
+runs the unit tests and verifies the dimension mirrors and the committed
+archive. `make pack` builds `dist/Minescout Shaders.zip`, which is committed.

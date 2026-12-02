@@ -334,8 +334,10 @@ lit radius:
 
 `make check` and `make pack` are the gates before committing; CI runs both
 (`.github/workflows/validate.yml`). `make check` compiles the root programs and
-both dimension trees (408 stages over 4 option variants), and
-`tools/sync_dimensions.py --check` fails if the dimension trees are stale.
+both dimension trees (1802 stages over the shipped defaults, five profiles,
+boolean extremes, every boolean flip, and every integer enum value), runs the
+unit tests, and `tools/sync_dimensions.py --check` fails if the dimension trees
+are stale.
 
 To iterate on a pack without restarting the game: replace the zip in
 `shaderpacks/` and switch packs in the shader pack screen. Applying the *same*
@@ -343,10 +345,30 @@ pack name again does not re-read the file — switch to another pack and back, o
 press `K` twice, otherwise the old pipeline keeps running and the comparison is
 worthless.
 
+## Issue #7: tier ladder and hardware investigation
+
+The Potato/Low/Medium/High/Ultra ladder, the 38-option settings screen, and the
+optional AO, FXAA, bloom, foam, cloud shading, and sky-quality paths are
+validated offline in this tree. `make check` compiles 1802 stage/variant
+combinations and the unit tests verify the profile matrix, option exposure and
+usage, the dimension mirrors, and the committed archive.
+
+They have **not** been run in a live client in this container. The environment
+has no hardware GPU: `tools/gpu_report.py` reports no `/dev/dri`, no PCI display
+adapter, no GLX renderer, and no Vulkan renderer. The earlier runs in this
+document used llvmpipe, so they prove correctness only.
+
+`docs/BENCHMARKING.md` records the limitation and gives the reproducible
+MangoHud procedure for a Radeon 680M, plus `tools/benchmark.py` for average FPS,
+frame time, and 1% / 0.1% lows. No frame-rate claim in this branch is a measured
+GPU result.
+
 ## Still to check on real hardware
 
 - frame time and FPS on a Radeon 680M at 1080p — llvmpipe cannot answer this
-- shadow map resolution and distance presets under real load
+- the five presets in the Overworld, Nether, and End at render distance 8 and 12
+- shadow map resolution and filter-quality presets under real load
 - water reflection quality at a distance (reflections are analytic, not SSR)
+- AO halos, FXAA edge quality, and bloom threshold on real content
 - whether a later Iris build restores `DIMENSION_*`; if it does, the `world-1`
   and `world1` folders can be dropped again
