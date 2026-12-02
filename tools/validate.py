@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
 """Static checks for the Minescout Shaders pack.
 
-Two jobs:
+Four jobs:
 
 1. Compile every shader stage with glslangValidator. Iris has no offline
    compiler, so this is the only way to catch GLSL errors without launching
    Minecraft. `#include` is expanded first (Iris resolves it textually) and a
    line map is kept so diagnostics point at the real file and line.
 
-2. Check the metadata that the compiler cannot see: DRAWBUFFERS targets,
-   option declarations, and the screens/profiles/sliders in shaders.properties.
+2. Compile the full option matrix: the shipped defaults, every profile in
+   shaders.properties, all-booleans-off and all-booleans-on extremes, every
+   boolean flipped on its own, and every value of every integer enum. Code in
+   a disabled `#if` branch is otherwise never checked.
 
-Every option value that changes `#if` branches is compiled as its own variant,
-because code inside a disabled branch is otherwise never checked.
+3. Check the metadata the compiler cannot see: DRAWBUFFERS targets, duplicate
+   option declarations, screens, profiles, sliders, lang labels, and that every
+   declared option is both exposed in the settings screen and read by at least
+   one shader.
+
+4. Check the generated dimension mirrors and the committed dist archive, so a
+   stale copy cannot be committed.
 """
 
 import argparse
@@ -26,15 +33,18 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHADERS = os.path.join(ROOT, "shaders")
 PROPERTIES = os.path.join(SHADERS, "shaders.properties")
+LANG = os.path.join(SHADERS, "lang", "en_us.lang")
 
 INCLUDE_RE = re.compile(r'^\s*#include\s+"([^"]+)"\s*$')
 VERSION_RE = re.compile(r'^\s*#version\b')
-DEFINE_RE = re.compile(r'^\s*(//\s*)?#define\s+([A-Za-z_][A-Za-z0-9_]*)\b(.*)$')
+DEFINE_RE = re.compile(
+    r'^\s*(//\s*)?#define\s+([A-Za-z_][A-Za-z0-9_]*)\b(.*)$')
 CONST_RE = re.compile(
-    r'^\s*const\s+(?:int|float|bool|vec[234]|ivec[234])\s+'
+    r'^\s*const\s+(int|float|bool|vec[234]|ivec[234])\s+'
     r'([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([^;]+);\s*(?://\s*(.*))?$')
 DRAWBUFFERS_RE = re.compile(r'/\*\s*DRAWBUFFERS\s*:\s*([0-9]*)\s*\*/')
 ERROR_RE = re.compile(r'^(?:ERROR|WARNING):\s*(?:[^:]+:)?(\d+):\s*(.*)$')
+VALUES_RE = re.compile(r'\[([^\]]*)\]')
 
 # Every program set Iris builds, as (name, directory). Iris defines no
 # DIMENSION_* macro, so the folder is what selects the dimension; the trees in
@@ -48,56 +58,7 @@ PROGRAM_TREES = [
     ("end", os.path.join(SHADERS, "world1")),
 ]
 
-# Options are declared with their shipped default here so the variants can
-# rewrite them without re-parsing shaders/lib/settings.glsl.
-VARIANTS = {
-    "default": {},
-    "low": {
-        "shadowMapResolution": "512",
-        "shadowDistance": "64.0",
-        "SHADOW_QUALITY": "1",
-        "SHADOW_SOFTNESS": "0.5",
-        "SUN_STRENGTH": "0.0",
-        "AMBIENT_STRENGTH": "0.5",
-        "TORCH_STRENGTH": "0.0",
-        "STARS": None,
-        "FOG_STRENGTH": "0.5",
-        "WATER_WAVES": None,
-        "WATER_REFLECTION": "0.0",
-        "TONEMAP": "1",
-        "SATURATION": "0.8",
-        "VIGNETTE": None,
-    },
-    "high": {
-        "shadowMapResolution": "2048",
-        "shadowDistance": "160.0",
-        "SHADOW_QUALITY": "3",
-        "SHADOW_SOFTNESS": "2.0",
-        "SUN_STRENGTH": "2.0",
-        "AMBIENT_STRENGTH": "2.0",
-        "MIN_LIGHT": "0.1",
-        "TORCH_STRENGTH": "2.0",
-        "FOG_STRENGTH": "2.0",
-        "SUNSET_STRENGTH": "1.5",
-        "WATER_WAVE_HEIGHT": "2.0",
-        "WATER_REFLECTION": "1.5",
-        "WATER_ABSORPTION": "2.0",
-        "EXPOSURE": "2.0",
-        "TONEMAP": "3",
-        "SATURATION": "1.2",
-    },
-    "alternate": {
-        "SHADOW_QUALITY": "3",
-        "TONEMAP": "1",
-        "EXPOSURE": "0.5",
-        "SATURATION": "1.0",
-        "MIN_LIGHT": "0.0",
-        "FOG_STRENGTH": "0.0",
-        "WATER_ABSORPTION": "0.0",
-        "WATER_WAVE_HEIGHT": "0.25",
-        "SUNSET_STRENGTH": "0.0",
-    },
-}
+ENUM_KINDS = ("int", "const_int")
 
 
 class Failure(Exception):
@@ -107,6 +68,10 @@ class Failure(Exception):
 def read(path):
     with open(path, encoding="utf-8") as handle:
         return handle.read()
+
+
+# ---------------------------------------------------------------------------
+# Includes and compilation
 
 
 def expand(path, lines, seen):
@@ -133,27 +98,31 @@ def expand(path, lines, seen):
     return out
 
 
-def apply_variant(expanded, overrides):
+def apply_variant(expanded, overrides, options):
     """Rewrite option declarations in the expanded source."""
     result = []
     for text, origin, number in expanded:
         match = DEFINE_RE.match(text)
         if match:
             commented, name, rest = match.groups()
-            if name in overrides:
-                value = overrides[name]
-                if value is None:
-                    text = "//#define %s%s" % (name, rest)
+            if name in overrides and name in options:
+                comment = ""
+                if "//" in rest:
+                    comment = rest[rest.index("//"):].strip()
+                if options[name]["kind"] == "bool":
+                    prefix = "" if bool(overrides[name]) else "//"
+                    text = "%s#define %s%s" % (
+                        prefix, name, (" " + comment) if comment else "")
                 else:
-                    text = "#define %s %s" % (name, value)
+                    text = "#define %s %s%s" % (
+                        name, overrides[name], (" " + comment) if comment else "")
         else:
             match = CONST_RE.match(text)
-            if match and match.group(1) in overrides:
-                name = match.group(1)
-                comment = match.group(3) or ""
-                text = "const %s %s = %s; // %s" % (
-                    "int" if name == "shadowMapResolution" else "float",
-                    name, overrides[name], comment)
+            if match and match.group(2) in overrides:
+                kind, name, _, comment = match.groups()
+                text = "const %s %s = %s;%s" % (
+                    kind, name, overrides[name],
+                    (" // " + comment) if comment else "")
         result.append((text, origin, number))
     return result
 
@@ -203,6 +172,10 @@ def compile_stage(path, stage, line_map, injected):
     return problems
 
 
+# ---------------------------------------------------------------------------
+# Programs
+
+
 def discover_programs(directory):
     programs = {}
     for name in sorted(os.listdir(directory)):
@@ -245,30 +218,298 @@ def check_drawbuffers(programs, problems):
                 % (name, len(indices), writes or "nothing"))
 
 
-def collect_options():
-    """Return (options, consts) declared in shaders/lib/settings.glsl."""
-    options, consts = {}, {}
+# ---------------------------------------------------------------------------
+# Options
+
+
+def collect_options(problems):
+    """Return {name: {kind, default, defined, values}} from settings.glsl."""
+    options = {}
     source = read(os.path.join(SHADERS, "lib", "settings.glsl"))
-    for line in source.split("\n"):
+    for number, line in enumerate(source.split("\n"), 1):
         match = DEFINE_RE.match(line)
         if match:
             commented, name, rest = match.groups()
-            if name in ("MINESCOUT_SETTINGS_GLSL",):
+            if name == "MINESCOUT_SETTINGS_GLSL":
                 continue
-            values = re.search(r'\[([^\]]*)\]', rest)
+            values_match = VALUES_RE.search(rest)
+            before_comment = rest.split("//", 1)[0].strip()
+            if values_match:
+                values = values_match.group(1).split()
+                kind = "int" if re.fullmatch(r"-?\d+", before_comment) else "float"
+                default = before_comment
+            else:
+                values = []
+                kind = "bool" if not before_comment else "float"
+                default = before_comment or None
+            if name in options:
+                problems.append("shaders/lib/settings.glsl:%d: duplicate option %s" % (number, name))
+                continue
             options[name] = {
-                "boolean": not rest.strip() or values is None and not re.search(
-                    r'^\s+\S', rest),
-                "values": values.group(1).split() if values else [],
+                "kind": kind,
+                "default": default,
+                "defined": commented is None,
+                "values": values,
             }
             continue
+
         match = CONST_RE.match(line)
         if match:
-            values = re.search(r'\[([^\]]*)\]', match.group(3) or "")
-            consts[match.group(1)] = {
-                "values": values.group(1).split() if values else [],
+            kind, name, value, comment = match.groups()
+            values_match = VALUES_RE.search(comment or "")
+            values = values_match.group(1).split() if values_match else []
+            if name in options:
+                problems.append("shaders/lib/settings.glsl:%d: duplicate option %s" % (number, name))
+                continue
+            options[name] = {
+                "kind": "const_%s" % kind,
+                "default": value.strip(),
+                "defined": True,
+                "values": values,
             }
-    return options, consts
+    return options
+
+
+def default_values(options):
+    return {
+        name: meta["defined"] if meta["kind"] == "bool" else meta["default"]
+        for name, meta in options.items()
+    }
+
+
+def option_numeric(meta):
+    return meta["kind"] != "bool"
+
+
+def value_in_list(meta, value):
+    if not meta["values"]:
+        return True
+    try:
+        target = float(value)
+    except ValueError:
+        return value in meta["values"]
+    for allowed in meta["values"]:
+        try:
+            if abs(float(allowed) - target) < 1e-6:
+                return True
+        except ValueError:
+            if allowed == value:
+                return True
+    return False
+
+
+def parse_profiles(entries, options, problems):
+    profiles = {}
+    for key, value in entries.items():
+        if not key.startswith("profile."):
+            continue
+        name = key.split(".", 1)[1]
+        overrides = {}
+        for token in value.split():
+            if token.startswith("!"):
+                option = token[1:]
+                if option not in options:
+                    problems.append("%s references unknown option %r" % (key, option))
+                    continue
+                if options[option]["kind"] != "bool":
+                    problems.append("%s: %r is not a boolean option" % (key, option))
+                    continue
+                overrides[option] = False
+                continue
+            if ":" in token:
+                option, setting = token.split(":", 1)
+                if option not in options:
+                    problems.append("%s references unknown option %r" % (key, option))
+                    continue
+                meta = options[option]
+                if meta["kind"] == "bool":
+                    problems.append("%s: boolean option %r must use !name or name" % (key, option))
+                    continue
+                if not value_in_list(meta, setting):
+                    problems.append(
+                        "%s: %s=%s is not in the declared value list %s"
+                        % (key, option, setting, meta["values"]))
+                overrides[option] = setting
+                continue
+            option = token
+            if option not in options:
+                problems.append("%s references unknown option %r" % (key, option))
+                continue
+            if options[option]["kind"] != "bool":
+                problems.append("%s: numeric option %r needs a value" % (key, option))
+                continue
+            overrides[option] = True
+
+        missing = set(options) - set(overrides)
+        if missing:
+            problems.append(
+                "%s does not set: %s" % (key, ", ".join(sorted(missing))))
+        profiles[name] = overrides
+    return profiles
+
+
+def parse_screens(entries, options, problems):
+    screens = set()
+    ui_options = set()
+
+    for token in entries.get("screen", "").split():
+        if token.startswith("[") and token.endswith("]"):
+            screens.add(token[1:-1])
+        elif token.startswith("<") and token.endswith(">"):
+            continue
+        elif token == "*":
+            continue
+        else:
+            ui_options.add(token)
+
+    for key, value in entries.items():
+        if not key.startswith("screen.") or key.endswith(".columns"):
+            continue
+        name = key[7:]
+        screens.add(name)
+        for token in value.split():
+            if token.startswith("[") and token.endswith("]"):
+                screens.add(token[1:-1])
+                continue
+            if token == "*":
+                continue
+            ui_options.add(token)
+
+    for screen in sorted(screens):
+        if "screen.%s" % screen not in entries:
+            problems.append("shaders.properties: [%s] has no screen.%s definition" % (screen, screen))
+    for option in sorted(ui_options):
+        if option not in options:
+            problems.append("shaders.properties: screen references unknown option %r" % option)
+    missing = set(options) - ui_options
+    if missing:
+        problems.append(
+            "shaders.properties: options missing from the settings screen: %s"
+            % ", ".join(sorted(missing)))
+    return screens, ui_options
+
+
+def check_sliders(entries, options, problems):
+    for token in entries.get("sliders", "").split():
+        if token not in options:
+            problems.append("shaders.properties: sliders lists unknown option %r" % token)
+        elif options[token]["kind"] == "bool":
+            problems.append("shaders.properties: sliders lists boolean option %r" % token)
+        elif options[token]["kind"] in ENUM_KINDS:
+            problems.append(
+                "shaders.properties: sliders lists enum option %r; use a button"
+                % token)
+
+
+def check_lang(options, screens, profiles, problems):
+    if not os.path.exists(LANG):
+        problems.append("shaders/lang/en_us.lang: missing")
+        return
+    labels = {}
+    for line in read(LANG).split("\n"):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in stripped:
+            continue
+        key, value = stripped.split("=", 1)
+        labels[key.strip()] = value.strip()
+
+    for option, meta in sorted(options.items()):
+        if "option.%s" % option not in labels:
+            problems.append("lang: missing option.%s" % option)
+        if meta["kind"] in ENUM_KINDS and meta["values"]:
+            for value in meta["values"]:
+                if "value.%s.%s" % (option, value) not in labels:
+                    problems.append("lang: missing value.%s.%s" % (option, value))
+
+    for screen in sorted(screens):
+        if "screen.%s" % screen not in labels:
+            problems.append("lang: missing screen.%s" % screen)
+    for profile in sorted(profiles):
+        if "profile.%s" % profile not in labels:
+            problems.append("lang: missing profile.%s" % profile)
+    if "profile.comment" not in labels:
+        problems.append("lang: missing profile.comment")
+
+
+def check_usage(options, problems):
+    """Every option must be read by shader code outside settings.glsl."""
+    sources = []
+    for directory, subdirs, files in os.walk(SHADERS):
+        subdirs[:] = sorted(
+            d for d in subdirs
+            if not d.startswith(".") and d not in ("world-1", "world1"))
+        for name in sorted(files):
+            if not name.endswith((".glsl", ".vsh", ".fsh")):
+                continue
+            path = os.path.join(directory, name)
+            if os.path.abspath(path) == os.path.abspath(
+                    os.path.join(SHADERS, "lib", "settings.glsl")):
+                continue
+            sources.append(read(path))
+    text = "\n".join(sources)
+    for option in sorted(options):
+        if not re.search(r'\b%s\b' % re.escape(option), text):
+            problems.append("shader code never reads option %r" % option)
+
+
+# ---------------------------------------------------------------------------
+# Variants
+
+
+def build_variants(options, profiles, problems):
+    defaults = default_values(options)
+    variants = [("default", dict(defaults), None)]
+
+    for name, overrides in sorted(profiles.items()):
+        resolved = dict(defaults)
+        resolved.update(overrides)
+        variants.append((name.lower(), resolved, None))
+
+    def extreme(which):
+        result = {}
+        for name, meta in options.items():
+            if meta["kind"] == "bool":
+                result[name] = which == "max"
+                continue
+            values = meta["values"] or [meta["default"]]
+            try:
+                result[name] = (max if which == "max" else min)(values, key=float)
+            except ValueError:
+                result[name] = (max if which == "max" else min)(values)
+        return result
+
+    variants.append(("all-off", extreme("min"), None))
+    variants.append(("all-on", extreme("max"), None))
+
+    for name, meta in sorted(options.items()):
+        if meta["kind"] != "bool":
+            continue
+        flipped = dict(defaults)
+        flipped[name] = not defaults[name]
+        variants.append(("toggle-%s" % name.lower(), flipped, None))
+
+    for name, meta in sorted(options.items()):
+        if meta["kind"] not in ENUM_KINDS or not meta["values"]:
+            continue
+        for value in meta["values"]:
+            variant = dict(defaults)
+            variant[name] = value
+            variants.append(
+                ("value-%s-%s" % (name.lower(), value), variant, None))
+
+    seen = {}
+    unique = []
+    for name, overrides, trees in variants:
+        if name in seen:
+            problems.append("duplicate variant name %r" % name)
+            continue
+        seen[name] = True
+        unique.append((name, overrides, trees))
+    return unique
+
+
+# ---------------------------------------------------------------------------
+# Main
 
 
 def parse_properties(problems):
@@ -288,63 +529,6 @@ def parse_properties(problems):
     return entries
 
 
-def check_properties(problems):
-    options, consts = collect_options()
-    known = set(options) | set(consts)
-    entries = parse_properties(problems)
-
-    screens = {key[7:] for key in entries if key.startswith("screen.")}
-    referenced_screens = set()
-
-    for key in ("screen",):
-        for token in entries.get(key, "").split():
-            if token.startswith("[") and token.endswith("]"):
-                referenced_screens.add(token[1:-1])
-
-    for key, value in entries.items():
-        if key.startswith("screen.") and not key.endswith(".columns"):
-            referenced_screens.add(key[7:])
-            for token in value.split():
-                if token.startswith("[") and token.endswith("]"):
-                    referenced_screens.add(token[1:-1])
-                    continue
-                if token in ("*", "<empty>", "<profile>"):
-                    continue
-                if token not in known:
-                    problems.append(
-                        "shaders.properties: %s references unknown option %r"
-                        % (key, token))
-
-    for screen in sorted(referenced_screens):
-        if "screen.%s" % screen not in entries:
-            problems.append(
-                "shaders.properties: [%s] has no screen.%s definition"
-                % (screen, screen))
-
-    for token in entries.get("sliders", "").split():
-        if token not in known:
-            problems.append("shaders.properties: sliders lists unknown option %r" % token)
-        elif token in options and options[token]["boolean"]:
-            problems.append("shaders.properties: sliders lists boolean option %r" % token)
-
-    for key, value in entries.items():
-        if not key.startswith("profile."):
-            continue
-        for token in value.split():
-            if token.startswith("!program.") or token.startswith("program."):
-                continue
-            if token.startswith("!"):
-                token = token[1:]
-            name = re.split(r'[:=]', token, maxsplit=1)[0]
-            if name.startswith("profile."):
-                continue
-            if name not in known:
-                problems.append(
-                    "shaders.properties: %s references unknown option %r" % (key, name))
-
-    return options, consts
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--verbose", action="store_true")
@@ -356,35 +540,51 @@ def main():
         return 2
 
     problems = []
-    programs = discover_programs(SHADERS)
-    check_drawbuffers(programs, problems)
-    options, consts = check_properties(problems)
+    options = collect_options(problems)
+    entries = parse_properties(problems)
+    profiles = parse_profiles(entries, options, problems)
+    screens, _ = parse_screens(entries, options, problems)
+    check_sliders(entries, options, problems)
+    check_lang(options, screens, profiles, problems)
+    check_usage(options, problems)
+
+    root_programs = discover_programs(SHADERS)
+    check_drawbuffers(root_programs, problems)
+    check_pairs(root_programs, problems)
 
     trees = []
     for tree_name, directory in PROGRAM_TREES:
         tree = discover_programs(directory) if os.path.isdir(directory) else {}
         if tree_name != "overworld" and not tree:
             problems.append("%s: no programs; run tools/sync_dimensions.py" % tree_name)
+        check_drawbuffers(tree, problems)
         check_pairs(tree, problems)
         trees.append((tree_name, tree))
 
-    compiled = 0
-    variants = VARIANTS if args.only_variant is None else {
-        args.only_variant: VARIANTS[args.only_variant]}
+    variants = build_variants(options, profiles, problems)
+    if args.only_variant:
+        variants = [v for v in variants if v[0] == args.only_variant]
+        if not variants:
+            print("unknown variant %r" % args.only_variant, file=sys.stderr)
+            return 2
 
+    compiled = 0
     with tempfile.TemporaryDirectory() as tmpdir:
-        for variant_name, overrides in variants.items():
+        for variant_name, overrides, tree_filter in variants:
             for tree_name, tree in trees:
+                if tree_filter is not None and tree_name not in tree_filter:
+                    continue
                 for name, stages in sorted(tree.items()):
                     for ext, path in sorted(stages.items()):
                         try:
                             expanded = expand(path, [], frozenset())
-                            expanded = apply_variant(expanded, overrides)
+                            expanded = apply_variant(expanded, overrides, options)
                             line_map = [(origin, number)
                                         for _, origin, number in expanded]
                             stage_path, injected = write_stage(
                                 expanded, tmpdir,
-                                "%s.%s.%s" % (tree_name, name, ext.lstrip(".")))
+                                "%s.%s.%s.%s" % (
+                                    variant_name, tree_name, name, ext.lstrip(".")))
                             found = compile_stage(stage_path, ext, line_map, injected)
                         except Failure as error:
                             found = ["%s%s: %s" % (name, ext, error)]
@@ -395,6 +595,8 @@ def main():
 
     print("compiled %d stages across %d variants and %d program trees"
           % (compiled, len(variants), len(trees)))
+    print("options: %d, profiles: %s" % (
+        len(options), ", ".join(sorted(profiles)) or "none"))
 
     if problems:
         print("\n%d problem(s):" % len(problems))

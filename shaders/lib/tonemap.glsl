@@ -45,10 +45,15 @@ vec3 applyPost(vec3 c, vec2 uv) {
 
     float l = luminance(c);
     c = mix(vec3(l), c, SATURATION);
+    c = (c - 0.5) * CONTRAST + 0.5;
 
 #ifdef VIGNETTE
     vec2 p = uv * 2.0 - 1.0;
     c *= clamp(1.0 - 0.28 * dot(p, p), 0.0, 1.0);
+#endif
+
+#ifdef DITHER
+    c += (ign(gl_FragCoord.xy) - 0.5) / 255.0;
 #endif
 
     return clamp(c, 0.0, 1.0);

@@ -44,7 +44,7 @@ vec4 shadeWater(vec4 albedo, vec3 normalView, vec3 playerPos, vec3 viewPos, vec2
     vec3 worldPos = playerPos + cameraPosition;
 
 #ifdef WATER_WAVES
-    vec3 normal = waveNormal(worldPos, frameTimeCounter);
+    vec3 normal = waveNormal(worldPos, frameTimeCounter * WATER_WAVE_SPEED);
 #else
     vec3 normal = normalize(mat3(gbufferModelViewInverse) * normalView);
 #endif
@@ -61,21 +61,30 @@ vec4 shadeWater(vec4 albedo, vec3 normalView, vec3 playerPos, vec3 viewPos, vec2
 
     vec3 base = shadeSurface(albedo.rgb, normal, playerPos, lmCoord, 1.0);
 
-    vec3 R = reflect(-V, Nv);
-    vec3 reflection = backdrop(normalize(mat3(gbufferModelViewInverse) * R));
-
-    float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(Nv, V), 0.0), 5.0);
-    fresnel *= WATER_REFLECTION;
+    vec3 reflection = vec3(0.0);
+    float fresnel = 0.0;
+    if (WATER_REFLECTION > 0.0) {
+        vec3 R = reflect(-V, Nv);
+        reflection = backdrop(normalize(mat3(gbufferModelViewInverse) * R));
+        fresnel = (0.02 + 0.98 * pow(1.0 - max(dot(Nv, V), 0.0), 5.0)) * WATER_REFLECTION;
+    }
 
     vec3 absorb = max(exp(-thickness * vec3(0.45, 0.22, 0.16) * WATER_ABSORPTION), vec3(0.10));
     base *= absorb;
 
     vec3 col = mix(base, reflection, clamp(fresnel, 0.0, 0.95));
 
+#ifdef WATER_SPECULAR
     vec3 L = lightDirPlayer();
     vec3 H = normalize(L + normalize(-playerPos) + vec3(1e-5));
     float spec = pow(max(dot(normal, H), 0.0), 220.0);
     col += directLightColor() * (spec * directLightIntensity() * 1.5);
+#endif
+
+#ifdef WATER_FOAM
+    float shore = (1.0 - smoothstep(0.15, 1.2, thickness)) * smoothstep(0.2, 0.9, geomNormal.y);
+    col = mix(col, vec3(0.82, 0.90, 0.92), shore * WATER_FOAM_STRENGTH * 0.45);
+#endif
 
     // Vanilla water alpha varies between versions and resource packs, so
     // clamp it into a range that always reads as translucent water.

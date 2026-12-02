@@ -1,35 +1,57 @@
 # Minescout Shaders - English (US)
 
-profile.comment=Presets. LOW is the cheapest, ULTRA is the softest and most expensive.
+profile.comment=Quality presets. POTATO is the cheapest, ULTRA the most expensive.
+profile.POTATO=Potato
+profile.POTATO.comment=No shadow sampling, vanilla lightmap lighting, flat sky and no post effects.
+profile.LOW=Low
+profile.LOW.comment=The Radeon 680M target: forward lighting, one shadow map, waves and sky reflection.
+profile.MEDIUM=Medium
+profile.MEDIUM.comment=Stronger integrated or entry-level dedicated GPU. Adds ambient occlusion, cloud shading, foam and dithering.
+profile.HIGH=High
+profile.HIGH.comment=Capable dedicated GPU. Adds a larger soft shadow map, FXAA and a single-ring bloom.
+profile.ULTRA=Ultra
+profile.ULTRA.comment=High-end GPU. Adds a 4096 shadow map, 25-tap filtering and a two-ring bloom.
 
 screen.SHADOWS=Shadows
 screen.LIGHTING=Lighting
 screen.ATMOSPHERE=Atmosphere
 screen.WATER=Water
 screen.IMAGE=Image
+screen.EFFECTS=Effects
 
+option.SHADOWS_ENABLED=Shadows
+option.SHADOWS_ENABLED.comment=Sample a shadow map. Turning this off also removes the shadow pass, which is the single biggest saving.
 option.shadowMapResolution=Shadow Resolution
 option.shadowMapResolution.comment=Size of the shadow map. Cost is quadratic, so 512 is four times cheaper than 1024.
 value.shadowMapResolution.512=512
 value.shadowMapResolution.1024=1024
 value.shadowMapResolution.2048=2048
+value.shadowMapResolution.4096=4096
 
 option.shadowDistance=Shadow Distance
 option.shadowDistance.comment=How far from the player shadows are drawn, in blocks.
+value.shadowDistance.32.0=32
 value.shadowDistance.64.0=64
 value.shadowDistance.96.0=96
 value.shadowDistance.128.0=128
 value.shadowDistance.160.0=160
+value.shadowDistance.192.0=192
+value.shadowDistance.256.0=256
 suffix.shadowDistance= blocks
 
-option.SHADOW_QUALITY=Shadow Softness
-option.SHADOW_QUALITY.comment=Filter width. Higher is softer and costs more texture reads.
-value.SHADOW_QUALITY.1=Hard
-value.SHADOW_QUALITY.2=Soft
-value.SHADOW_QUALITY.3=Softer
+option.SHADOW_QUALITY=Shadow Filter
+option.SHADOW_QUALITY.comment=Filter width. More taps are softer but cost more texture reads.
+value.SHADOW_QUALITY.1=4 taps
+value.SHADOW_QUALITY.2=9 taps
+value.SHADOW_QUALITY.3=9 taps, wide
+value.SHADOW_QUALITY.4=25 taps
 
 option.SHADOW_SOFTNESS=Filter Radius
 option.SHADOW_SOFTNESS.comment=Multiplier on the shadow filter radius.
+
+option.SHADOW_STRENGTH=Shadow Strength
+option.SHADOW_STRENGTH.comment=How dark a fully shadowed surface becomes.
+
 
 option.SUN_STRENGTH=Sunlight
 option.SUN_STRENGTH.comment=Strength of direct sun and moon light.
@@ -40,21 +62,43 @@ option.MIN_LIGHT.comment=Floor brightness so caves are never fully black.
 option.TORCH_STRENGTH=Block Light
 option.TORCH_STRENGTH.comment=Strength of torches, lava and other block light.
 
+option.SKY_QUALITY=Sky Quality
+option.SKY_QUALITY.comment=1 draws a plain gradient, 2 adds the sun, 3 adds the moon and sun halo.
+value.SKY_QUALITY.1=Gradient
+value.SKY_QUALITY.2=Sun
+value.SKY_QUALITY.3=Full
+
+option.SKY_GLOW=Sun Glow
+option.SKY_GLOW.comment=Strength of the sun and moon halo in the sky.
 option.STARS=Stars
 option.STARS.comment=Draw a star field at night.
-option.FOG_STRENGTH=Fog
-option.FOG_STRENGTH.comment=Atmospheric haze strength.
 option.SUNSET_STRENGTH=Sunset Colour
 option.SUNSET_STRENGTH.comment=How strongly the horizon reddens around sunrise and sunset.
+option.FOG_STRENGTH=Fog
+option.FOG_STRENGTH.comment=Atmospheric haze strength.
+option.CLOUD_SHADING=Cloud Shading
+option.CLOUD_SHADING.comment=Shade vanilla clouds with a directional sun term instead of flat sky light.
+option.NETHER_BRIGHTNESS=Nether Brightness
+option.NETHER_BRIGHTNESS.comment=Multiplier on the Nether's flat ambient light.
+option.END_BRIGHTNESS=End Brightness
+option.END_BRIGHTNESS.comment=Multiplier on the End's flat ambient light.
 
 option.WATER_WAVES=Water Waves
 option.WATER_WAVES.comment=Animated wave normals on water surfaces.
 option.WATER_WAVE_HEIGHT=Wave Height
 option.WATER_WAVE_HEIGHT.comment=Strength of the wave normals.
+option.WATER_WAVE_SPEED=Wave Speed
+option.WATER_WAVE_SPEED.comment=Animation speed of the water waves.
 option.WATER_REFLECTION=Water Reflection
-option.WATER_REFLECTION.comment=How much sky is reflected by water.
+option.WATER_REFLECTION.comment=How much sky is reflected by water. Zero skips the reflection lookup.
 option.WATER_ABSORPTION=Water Absorption
 option.WATER_ABSORPTION.comment=How quickly light is absorbed with water depth.
+option.WATER_SPECULAR=Water Glint
+option.WATER_SPECULAR.comment=Draw a sun or moon glint on water.
+option.WATER_FOAM=Shore Foam
+option.WATER_FOAM.comment=Draw foam where water is shallow.
+option.WATER_FOAM_STRENGTH=Foam Strength
+option.WATER_FOAM_STRENGTH.comment=Opacity of the shoreline foam.
 
 option.EXPOSURE=Exposure
 option.EXPOSURE.comment=Overall brightness before tone mapping.
@@ -65,5 +109,28 @@ value.TONEMAP.2=ACES
 value.TONEMAP.3=Uncharted 2
 option.SATURATION=Saturation
 option.SATURATION.comment=Colour saturation of the final image.
+option.CONTRAST=Contrast
+option.CONTRAST.comment=Contrast of the final image around mid grey.
 option.VIGNETTE=Vignette
 option.VIGNETTE.comment=Darken the corners of the frame slightly.
+option.DITHER=Dithering
+option.DITHER.comment=Add fine noise to hide 8-bit banding in skies and fog.
+
+option.AO_QUALITY=Ambient Occlusion
+option.AO_QUALITY.comment=Depth-based screen-space ambient occlusion. Higher is smoother and costs more depth samples.
+value.AO_QUALITY.0=Off
+value.AO_QUALITY.1=6 samples
+value.AO_QUALITY.2=12 samples
+option.AO_STRENGTH=AO Strength
+option.AO_STRENGTH.comment=How strongly ambient occlusion darkens corners and contacts.
+option.FXAA=FXAA
+option.FXAA.comment=Edge-aware anti-aliasing in the final pass.
+option.BLOOM_QUALITY=Bloom
+option.BLOOM_QUALITY.comment=Bright glow from lit surfaces. Higher adds a second, wider ring.
+value.BLOOM_QUALITY.0=Off
+value.BLOOM_QUALITY.1=Single ring
+value.BLOOM_QUALITY.2=Two rings
+option.BLOOM_STRENGTH=Bloom Strength
+option.BLOOM_STRENGTH.comment=How much bloom is added to the image.
+option.BLOOM_THRESHOLD=Bloom Threshold
+option.BLOOM_THRESHOLD.comment=How bright a surface must be before it blooms.

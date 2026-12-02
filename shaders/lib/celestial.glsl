@@ -52,12 +52,12 @@ float directLightIntensity() {
 vec3 ambientLightColor() {
 #ifdef MINESCOUT_OTHERWORLD
     #ifdef MINESCOUT_END
-        return vec3(0.24, 0.215, 0.32);
+        return vec3(0.24, 0.215, 0.32) * END_BRIGHTNESS;
     #else
         // Measured against vanilla: the Nether sits near luminance 25 with a
         // near-neutral grey; a red-leaning ambient turns netherrack's own red
         // albedo into mud, so keep it warm but close to grey.
-        return vec3(0.17, 0.15, 0.14);
+        return vec3(0.17, 0.15, 0.14) * NETHER_BRIGHTNESS;
     #endif
 #else
     float day = dayFactor();

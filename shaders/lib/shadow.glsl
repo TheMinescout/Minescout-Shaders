@@ -6,6 +6,11 @@
 #include "/lib/uniforms.glsl"
 #include "/lib/space.glsl"
 
+// Iris disables the shadow pass when no program declares a shadow sampler.
+// Compiling this library out for POTATO therefore removes the pass itself,
+// not just the per-fragment lookups.
+#ifdef SHADOWS_ENABLED
+
 uniform sampler2D shadowtex0;
 
 #if SHADOW_QUALITY == 1
@@ -14,9 +19,12 @@ uniform sampler2D shadowtex0;
 #elif SHADOW_QUALITY == 2
     #define SHADOW_TAPS 3
     #define SHADOW_RADIUS 1.0
-#else
+#elif SHADOW_QUALITY == 3
     #define SHADOW_TAPS 3
     #define SHADOW_RADIUS 1.7
+#else
+    #define SHADOW_TAPS 5
+    #define SHADOW_RADIUS 2.4
 #endif
 
 // playerNormal must be a unit vector in player space.
@@ -46,5 +54,7 @@ float getShadow(vec3 playerPos, vec3 playerNormal) {
     float fade = 1.0 - smoothstep(shadowDistance * 0.82, shadowDistance, length(playerPos));
     return mix(1.0, shadow, fade);
 }
+
+#endif
 
 #endif

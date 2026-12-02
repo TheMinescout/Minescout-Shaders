@@ -8,6 +8,7 @@ check:
 	$(PY) tools/sync_dimensions.py --check
 	$(PY) tools/validate.py
 	$(PY) tools/check_pack.py
+	$(PY) -m unittest discover -s tests -p 'test_*.py'
 
 pack:
 	$(PY) tools/package_pack.py
