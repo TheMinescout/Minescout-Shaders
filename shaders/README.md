@@ -42,7 +42,7 @@ inside the distributed zip, under `shaders/`.
 `make check` from the repository root expands every `#include`, compiles every
 stage with `glslangValidator` across the shipped defaults, all five profiles,
 boolean extremes, every boolean flip, every integer enum value, and three
-dimensions — 1802 compilations in the current tree — and checks the
+dimensions — 3774 compilations in the current tree — and checks the
 DRAWBUFFERS, settings, profile, screen, lang and option-usage metadata. It also
 runs the unit tests and verifies the dimension mirrors and the committed
 archive. `make pack` builds `dist/Minescout Shaders.zip`, which is committed.

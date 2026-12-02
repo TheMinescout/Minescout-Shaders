@@ -334,7 +334,7 @@ lit radius:
 
 `make check` and `make pack` are the gates before committing; CI runs both
 (`.github/workflows/validate.yml`). `make check` compiles the root programs and
-both dimension trees (1802 stages over the shipped defaults, five profiles,
+both dimension trees (3774 stages over the shipped defaults, five profiles,
 boolean extremes, every boolean flip, and every integer enum value), runs the
 unit tests, and `tools/sync_dimensions.py --check` fails if the dimension trees
 are stale.
@@ -349,7 +349,7 @@ worthless.
 
 The Potato/Low/Medium/High/Ultra ladder, the 38-option settings screen, and the
 optional AO, FXAA, bloom, foam, cloud shading, and sky-quality paths are
-validated offline in this tree. `make check` compiles 1802 stage/variant
+validated offline in this tree. `make check` compiles 3774 stage/variant
 combinations and the unit tests verify the profile matrix, option exposure and
 usage, the dimension mirrors, and the committed archive.
 

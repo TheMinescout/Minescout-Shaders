@@ -112,7 +112,7 @@ make pack    # rebuild dist/Minescout Shaders.zip
 `make check` needs `glslangValidator` (`apt install glslang-tools`). It expands
 `#include` the way Iris does, compiles every stage for the shipped defaults,
 all five profiles, all-booleans-off and all-booleans-on, every boolean flipped
-on its own, every value of every integer enum, and all three dimensions — 1802
+on its own, every value of every integer enum, and all three dimensions — 3774
 compilations in the current tree — and reports errors against the original file
 and line. It also checks `DRAWBUFFERS` targets, duplicate option declarations,
 screens, profiles, sliders, lang labels, that every option is exposed and read
@@ -168,7 +168,7 @@ a full mirror of the program tree in each dimension folder. All five are fixed;
 root causes, before/after screenshots and the verification notes are in
 [`tests.md`](tests.md).
 
-**The tier and settings work in this branch is validated offline.** All 1802
+**The tier and settings work in this branch is validated offline.** All 3774
 stage/variant compilations pass, every option is exposed and read, and the
 dimension mirrors and archive are current. The new AO, FXAA, bloom, foam, cloud
 shading, and sky-quality paths have not yet been run in a live client in this

@@ -15,7 +15,7 @@ make pack    # -> dist/Minescout Shaders.zip (committed)
 `glslangValidator` (`apt-get install -y glslang-tools`). It expands `#include`,
 compiles every stage for the shipped defaults, all five profiles, boolean
 extremes, every boolean flip, every integer enum value, and three dimensions —
-1802 compilations in the current tree — and validates `DRAWBUFFERS`, screens,
+3774 compilations in the current tree — and validates `DRAWBUFFERS`, screens,
 profiles, sliders, lang labels, option usage, and the committed archive.
 
 `tools/gpu_report.py` prints the OS, CPU, DRM/PCI devices, GLX/Vulkan renderer

@@ -15,7 +15,7 @@
       the shadow pass, sky extras, water extras, and all post effects.
 - [x] Optional depth-only AO, FXAA, single-pass bloom, cloud shading, shore
       foam, water speed/glint, dimension brightness, contrast, and dithering.
-- [x] Offline validation: 1802 stage/variant compilations across the shipped
+- [x] Offline validation: 3774 stage/variant compilations across the shipped
       defaults, all profiles, boolean extremes, every boolean flip, every
       integer enum value, and all three dimensions, plus metadata checks.
 - [x] Unit tests for pack metadata, the benchmark analyser, and GPU report.

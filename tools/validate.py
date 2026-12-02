@@ -486,7 +486,7 @@ def build_variants(options, profiles, problems):
             continue
         flipped = dict(defaults)
         flipped[name] = not defaults[name]
-        variants.append(("toggle-%s" % name.lower(), flipped, ["overworld"]))
+        variants.append(("toggle-%s" % name.lower(), flipped, None))
 
     for name, meta in sorted(options.items()):
         if meta["kind"] not in ENUM_KINDS or not meta["values"]:
@@ -495,7 +495,7 @@ def build_variants(options, profiles, problems):
             variant = dict(defaults)
             variant[name] = value
             variants.append(
-                ("value-%s-%s" % (name.lower(), value), variant, ["overworld"]))
+                ("value-%s-%s" % (name.lower(), value), variant, None))
 
     seen = {}
     unique = []
