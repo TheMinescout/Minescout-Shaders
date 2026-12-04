@@ -84,9 +84,9 @@ sunlight, because neither has a sun.
 
 ## Install
 
-Download **[Minescout-Shaders.zip](https://github.com/TheMinescout/Minescout-Shaders/releases/latest/download/Minescout-Shaders.zip)**
-from the latest release, drop it into your instance's `shaderpacks` folder, and
-select **Minescout Shaders** in Options → Video Settings → Shader Packs.
+Download **[Minescout-Shaders.zip](https://github.com/TheMinescout/Minescout-Shaders/raw/refs/heads/main/dist/Minescout%20Shaders.zip)**
+from the repository's current packaged build, drop it into your instance's
+`shaderpacks` folder, and select **Minescout Shaders** in Options → Video Settings → Shader Packs.
 
 Do not use the repository's *Download ZIP* button. That archive unpacks to
 `Minescout-Shaders-main/shaders/...` and carries the docs, tools and harness
